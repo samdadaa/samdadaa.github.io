@@ -1,7 +1,7 @@
-import { dayraShowcase } from './dayra.js'
-import { flowMeta, flowScene, hasFlow, wireFlows } from './flow.js'
+import { dayraStage } from './dayra.js'
+import { flowDefs, flowMeta, flowScene, hasFlow, orbitLines, restartFlow, skillStack, wireFlows } from './flow.js'
 import { experience, profile, projectGroups, projects, skillGroups, type Project } from './content.js'
-import { productBySlug, products, type Product, type Shot } from './products.js'
+import { products, type Product, type Shot } from './products.js'
 
 const appRoot = document.querySelector<HTMLDivElement>('#app') as HTMLDivElement
 if (!appRoot) throw new Error('App root not found')
@@ -22,15 +22,15 @@ const ICONS: Record<string, string> = {
   moon: '<path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79Z"/>',
   menu: '<path d="M4 7h16M4 12h16M4 17h16"/>',
   close: '<path d="m6 6 12 12M18 6 6 18"/>',
-  mail: '<rect x="3" y="5" width="18" height="14" rx="1"/><path d="m3 7 9 6 9-6"/>',
-  copy: '<rect x="9" y="9" width="12" height="12" rx="1"/><path d="M5 15H4a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1h10a1 1 0 0 1 1 1v1"/>',
+  mail: '<rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3 7 9 6 9-6"/>',
+  copy: '<rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15H4a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1h10a1 1 0 0 1 1 1v1"/>',
   download: '<path d="M12 3v12M7 10l5 5 5-5M5 21h14"/>',
   github: '<path d="M15 22v-4a4.8 4.8 0 0 0-1-3.5c3.28-.36 6.72-1.61 6.72-7.25A5.65 5.65 0 0 0 19.22 3.3 5.27 5.27 0 0 0 19.08.3S17.9-.08 15 1.8a13.38 13.38 0 0 0-6 0C6.1-.08 4.92.3 4.92.3a5.27 5.27 0 0 0-.14 3A5.65 5.65 0 0 0 3.28 7.3c0 5.63 3.44 6.88 6.72 7.25A4.8 4.8 0 0 0 9 18v4"/><path d="M9 18c-4.51 2-5-2-7-2"/>',
   linkedin: '<path d="M16 8a6 6 0 0 1 6 6v7h-4v-7a2 2 0 0 0-4 0v7h-4v-7a6 6 0 0 1 6-6Z"/><rect x="2" y="9" width="4" height="12"/><circle cx="4" cy="4" r="2"/>',
 }
 
 function icon(name: string, size = 18): string {
-  return `<svg width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="square" stroke-linejoin="miter" aria-hidden="true">${ICONS[name] ?? ''}</svg>`
+  return `<svg width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICONS[name] ?? ''}</svg>`
 }
 
 function pad(n: number): string {
@@ -42,7 +42,7 @@ function pad(n: number): string {
 function logoPlate(product: Product, size: 'sm' | 'md' | 'lg' = 'md'): string {
   const img = (src: string, cls: string) => `<img class="${cls}" src="${src}" alt="" width="96" height="96" loading="lazy" decoding="async" />`
   const images = product.logoDark ? img(product.logo, 'only-light') + img(product.logoDark, 'only-dark') : img(product.logo, product.slug === 'opos-match' ? 'logo-lift' : '')
-  return `<span class="plate plate-${size}${product.logoPlate === 'dark' ? ' plate-dark' : ''}">${images}</span>`
+  return `<span class="plate plate-${size}">${images}</span>`
 }
 
 function shotFigure(shot: Shot, opts: { eager?: boolean; caption?: boolean } = {}): string {
@@ -50,12 +50,13 @@ function shotFigure(shot: Shot, opts: { eager?: boolean; caption?: boolean } = {
   const img = (src: string, cls: string) =>
     `<img class="${cls}" src="${src}" alt="${escapeHtml(shot.alt)}" width="${shot.w}" height="${shot.h}" loading="${loading}" decoding="async" />`
   const images = shot.srcDark ? img(shot.src, 'only-light') + img(shot.srcDark, 'only-dark') : img(shot.src, '')
-  return `<figure class="shot"><div class="shot-frame">${images}</div>${opts.caption === false ? '' : `<figcaption>${escapeHtml(shot.caption)}</figcaption>`}</figure>`
+  return `<figure class="shot"><button class="shot-btn" type="button" data-zoom data-caption="${escapeHtml(shot.caption)}" aria-label="Screenshot vergrößern: ${escapeHtml(shot.alt)}">${images}</button>${opts.caption === false ? '' : `<figcaption>${escapeHtml(shot.caption)}</figcaption>`}</figure>`
 }
 
-function productAccent(slug: string): string {
-  const meta = flowMeta(slug)
-  return meta ? `--flow-l:${meta.accent[0]};--flow-d:${meta.accent[1]}` : ''
+function accentStyle(slug: string): string {
+  const hue = flowMeta(slug)?.hue ?? 'teal'
+  const v = hue === 'blue' ? 'var(--blue)' : hue === 'green' ? 'var(--green)' : 'var(--teal)'
+  return `--accent:${v}`
 }
 
 function sectionHead(kicker: string, title: string, lead = ''): string {
@@ -78,10 +79,12 @@ const NAV: Array<[string, string]> = [
 function layout(content: string): string {
   const links = NAV.map(([path, label]) => navLink(path, label)).join('')
   return `
+    ${flowDefs()}
+    <div class="ambient" aria-hidden="true"><i></i><i></i><i></i></div>
     <a class="skip-link" href="#main">Zum Inhalt springen</a>
     <header class="site-header">
       <div class="wrap nav-wrap">
-        <a class="brand" href="/" data-link aria-label="Samer Dadah – Startseite"><span class="brand-name">Samer Dadah</span></a>
+        <a class="brand" href="/" data-link aria-label="Samer Dadah – Startseite">Samer Dadah</a>
         <nav class="desktop-nav" aria-label="Hauptnavigation">${links}</nav>
         <div class="nav-actions">
           <button class="icon-button" type="button" id="theme-toggle" aria-label="Darstellung wechseln"></button>
@@ -95,11 +98,12 @@ function layout(content: string): string {
     <footer class="site-footer">
       <div class="wrap footer-grid">
         <div><strong class="footer-name">Samer Dadah</strong><p class="footer-motto">Business Central. Business Processes. Thoughtful Software.</p></div>
-        <div class="footer-links"><a href="/business-central" data-link>Business Central</a><a href="/projects" data-link>Weitere Projekte</a><a href="/contact" data-link>Kontakt</a></div>
+        <div class="footer-links"><a href="/business-central" data-link>Business Central</a><a href="/projects" data-link>Weitere Projekte</a><a href="/expertise" data-link>Expertise</a><a href="/contact" data-link>Kontakt</a></div>
         <div class="footer-links"><a href="${profile.github}" target="_blank" rel="noreferrer">GitHub</a><a href="${profile.linkedin}" target="_blank" rel="noreferrer">LinkedIn</a><a href="mailto:${profile.email}">E-Mail</a></div>
       </div>
-      <div class="wrap footer-bottom"><span>© ${new Date().getFullYear()} Samer Dadah</span><span>Köln · TypeScript, SVG und CSS ohne Framework</span></div>
+      <div class="wrap footer-bottom"><span>© ${new Date().getFullYear()} Samer Dadah</span><span>Köln</span></div>
     </footer>
+    <dialog class="lightbox" id="lightbox" aria-label="Screenshot"><button type="button" id="lightbox-close" aria-label="Schließen">${icon('close', 20)}</button><img alt="" /><p></p></dialog>
     <div class="toast" id="toast" role="status" aria-live="polite"></div>`
 }
 
@@ -109,36 +113,43 @@ function contactBand(): string {
 
 // ---- Startseite ---------------------------------------------------------------------------
 
-function flowBand(): string {
-  return `<nav class="flowband" aria-label="Meine Business-Central-Produkte"><span class="flowband-line" aria-hidden="true"></span><ol>${products
-    .map((p, i) => `<li style="${productAccent(p.slug)}"><a href="/business-central/${p.slug}" data-link>${logoPlate(p, 'sm')}<span class="fb-n">${pad(i + 1)}</span><span class="fb-name">${escapeHtml(p.name)}</span></a></li>`)
-    .join('')}</ol></nav>`
+function orbit(): string {
+  const n = products.length
+  const targets: Array<[number, number]> = []
+  const lenses = products.map((p, i) => {
+    const th = (-90 + (i * 360) / n) * (Math.PI / 180)
+    const x = 50 + 41 * Math.cos(th)
+    const y = 47 + 31 * Math.sin(th)
+    const depth = (Math.sin(th) + 1) / 2
+    targets.push([x, y])
+    const s = 0.8 + 0.42 * depth
+    return `<a class="lens" href="/business-central/${p.slug}" data-link aria-label="${escapeHtml(p.name)}" style="--x:${x.toFixed(1)};--y:${y.toFixed(1)};--s:${s.toFixed(2)};--z:${Math.round(10 + depth * 10)};--dz:${(0.4 + depth).toFixed(2)};--amp:${(4 + depth * 6).toFixed(0)};--dur:${5 + (i % 3)}s;--delay:${-i * 0.9}s"><span class="lens-body">${logoPlate(p, 'md')}</span><span class="lens-name">${escapeHtml(p.name)}</span></a>`
+  }).join('')
+  return `<div class="orbit" data-orbit>
+    <div class="orbit-disc"></div>
+    ${orbitLines(targets)}
+    <div class="orbit-core"><img src="/assets/samer-dadah.jpg" alt="Porträt von Samer Dadah" width="314" height="314" fetchpriority="high" /></div>
+    ${lenses}
+  </div>`
 }
 
-function stage(): string {
-  const items = products
-    .map((p, i) => `<li class="stage-item${i === 0 ? ' is-active' : ''}" style="${productAccent(p.slug)}">
-      <button class="stage-btn" type="button" id="st-${p.slug}" aria-expanded="${i === 0}" aria-controls="sp-${p.slug}" data-stage="${p.slug}">
-        <span class="stage-n">${pad(i + 1)}</span>
-        <span class="stage-title"><strong>${escapeHtml(p.name)}</strong><em>${escapeHtml(p.slogan)}</em></span>
-      </button>
-      <div class="stage-panel" id="sp-${p.slug}" role="region" aria-labelledby="st-${p.slug}">
-        ${flowScene(p.slug)}
-        <p class="stage-text">${escapeHtml(p.teaser)}</p>
-        <a class="link" href="/business-central/${p.slug}" data-link>${escapeHtml(p.name)} ansehen ${icon('arrow')}</a>
-      </div>
-    </li>`)
-    .join('')
-  return `<ol class="stage" data-stage-root>${items}</ol>`
+function explorer(): string {
+  const items = products.map((p, i) => `<li class="ex-item${i === 0 ? ' is-active' : ''}" style="${accentStyle(p.slug)}">
+      <button class="ex-btn" type="button" id="ex-${p.slug}" data-ex="${p.slug}" aria-expanded="${i === 0}" aria-controls="exp-${p.slug}">${logoPlate(p, 'md')}<strong>${escapeHtml(p.name)}</strong></button>
+      <div class="ex-panel" id="exp-${p.slug}" role="region" aria-labelledby="ex-${p.slug}"><div>
+        <p class="slogan">${escapeHtml(p.slogan)}</p>
+        <p>${escapeHtml(p.teaser)}</p>
+        <a class="link" href="/business-central/${p.slug}" data-link>Produkt ansehen ${icon('arrow')}</a>
+      </div></div>
+    </li>`).join('')
+  const scenes = products.map((p, i) => flowScene(p.slug, i === 0 ? 'on' : '')).join('')
+  return `<div class="explorer" data-explorer><ul class="ex-list">${items}</ul><div class="ex-stage">${scenes}</div></div>`
 }
 
-const SIGNATURES: Array<[string, string]> = [
-  ['lesewerk', 'bucht nie automatisch – das Ergebnis ist ein Einkaufsbeleg zur Prüfung.'],
-  ['opos-match', 'trennt Vorauswahl und Buchung und prüft vor jedem Ausgleich erneut.'],
-  ['workhub', 'liest nur. Kein Standardbeleg wird verändert, nichts wird gebucht.'],
-  ['stammdaten-import-framework', 'zeigt Fehler im Probelauf, bevor ein einziger Datensatz geschrieben wird.'],
-  ['bc-scenario-factory', 'verlangt eine ausdrückliche Freigabe für Generierung und Buchung – und läuft nur in der Sandbox.'],
-  ['al-agentura', 'zeigt erst die Vorschau und legt nur nach Bestätigung an, was fehlt.'],
+const PRINCIPLES: Array<[string, string]> = [
+  ['Der Mensch entscheidet', 'Vorschläge, Vorschau und Probelauf kommen zuerst. Gebucht oder angelegt wird erst nach Ihrer Bestätigung.'],
+  ['Standard bleibt Standard', 'Ergebnisse sind reguläre Business-Central-Belege. Validierung und Buchung laufen über die Standardprozesse.'],
+  ['Nachvollziehbar statt Black Box', 'Zuordnungen, Fehler und Warnungen werden begründet angezeigt – bevor etwas geschrieben wird.'],
 ]
 
 function homePage(): string {
@@ -148,40 +159,34 @@ function homePage(): string {
     <section class="hero wrap">
       <div class="hero-grid">
         <div class="hero-copy">
-          <p class="kicker">Samer Dadah · Dynamics-365-Entwickler · Köln</p>
-          <h1><span>Business Central.</span><span>Business Processes.</span><span class="hl">Thoughtful Software.</span></h1>
-          <p class="hero-lead">Ich verstehe, wie Geschäftsprozesse in Unternehmen laufen, erkenne, wo sie hakeln, und entwickle daraus eigenständige Software für Microsoft Dynamics 365 Business Central.</p>
-          <div class="hero-actions"><a class="btn" href="/business-central" data-link>Sieben Produkte ansehen ${icon('arrow')}</a><a class="link" href="${profile.resume}" target="_blank" rel="noopener">Lebenslauf als PDF ${icon('download')}</a></div>
+          <span class="hero-role">Seit 2023 Dynamics 365 Developer · Köln</span>
+          <h1>Samer Dadah<span class="sub grad">Microsoft Dynamics 365 Business Central</span></h1>
+          <p class="hero-lead">Ich verstehe, wie Geschäftsprozesse in Unternehmen laufen, erkenne, wo sie hakeln, und entwickle daraus eigenständige Software für Business Central.</p>
+          <div class="hero-actions"><a class="btn" href="/business-central" data-link>Sieben Produkte entdecken ${icon('arrow')}</a><a class="link" href="${profile.resume}" target="_blank" rel="noopener">Lebenslauf als PDF ${icon('download')}</a></div>
         </div>
-        <figure class="hero-portrait"><img src="/assets/samer-dadah.jpg" alt="Porträt von Samer Dadah" width="314" height="314" fetchpriority="high" /><figcaption>Seit 2023 Dynamics 365 Developer.</figcaption></figure>
+        ${orbit()}
       </div>
-      ${flowBand()}
     </section>
 
-    <section class="section wrap">
-      ${sectionHead('Business Central', 'Sieben Produkte. Jedes beginnt mit einem Problem aus dem Büroalltag.', 'Wählen Sie ein Produkt: Die Animation zeigt, wie sein Prozess abläuft.')}
-      ${stage()}
-      <p class="after-stage reveal"><a class="link" href="/business-central" data-link>Alle Produkte im Detail ${icon('arrow')}</a></p>
+    <section class="section wrap" id="produkte">
+      ${sectionHead('Produktwelt', 'Sieben Produkte. Jedes beginnt mit einem Problem aus dem Büroalltag.', 'Wählen Sie ein Produkt – die Animation zeigt, wie sein Prozess abläuft.')}
+      ${explorer()}
+      <p class="reveal" style="margin-top:28px"><a class="link" href="/business-central" data-link>Alle Produkte im Detail ${icon('arrow')}</a></p>
     </section>
 
-    <section class="section signature">
-      <div class="wrap signature-grid">
-        <div class="reveal">
-          <p class="kicker">Gemeinsame Handschrift</p>
-          <h2>Meine Produkte bereiten vor.<br><span class="hl">Sie entscheiden.</span></h2>
-          <p class="sec-lead">Software soll Arbeit abnehmen, aber keine Verantwortung verstecken. Deshalb folgen alle meine Business-Central-Produkte demselben Prinzip.</p>
-        </div>
-        <ul class="signature-list">${SIGNATURES.map(([slug, text]) => {
-          const p = productBySlug(slug)
-          return p ? `<li class="reveal"><a href="/business-central/${p.slug}" data-link><strong>${escapeHtml(p.name)}</strong> ${escapeHtml(text)}</a></li>` : ''
-        }).join('')}</ul>
+    <section class="section wrap handwriting">
+      <div class="reveal">
+        <p class="kicker">Gemeinsame Handschrift</p>
+        <h2>Meine Produkte bereiten vor.<br><span class="grad">Sie entscheiden.</span></h2>
+        <p class="sec-lead" style="margin-top:14px">Software soll Arbeit abnehmen, aber keine Verantwortung verstecken. Dieses Prinzip verbindet alle Produkte.</p>
       </div>
+      <ul class="hw-points">${PRINCIPLES.map(([t, d]) => `<li class="reveal"><strong>${escapeHtml(t)}</strong><p>${escapeHtml(d)}</p></li>`).join('')}</ul>
     </section>
 
     <section class="section wrap">
       ${sectionHead('Berufsalltag', 'Business Central, wie es bei Kunden gebraucht wird.', work?.text)}
-      <ul class="rows">${workProjects.slice(0, 4).map((p, i) => projectRow(p, i)).join('')}</ul>
-      <p class="after-stage reveal"><a class="link" href="/projects" data-link>Alle weiteren Projekte ${icon('arrow')}</a></p>
+      <ul class="home-list">${workProjects.slice(0, 4).map((p) => `<li class="reveal"><a href="/projects/${p.slug}" data-link><strong>${escapeHtml(p.title)}</strong><span>${escapeHtml(p.kicker)}</span>${icon('arrow')}</a></li>`).join('')}</ul>
+      <p class="reveal" style="margin-top:28px"><a class="link" href="/projects" data-link>Alle weiteren Projekte ${icon('arrow')}</a></p>
     </section>
 
     ${contactBand()}
@@ -190,18 +195,22 @@ function homePage(): string {
 
 // ---- Business-Central-Übersicht ------------------------------------------------------------
 
-function productRow(p: Product, i: number): string {
-  const visual = p.shots[0] ? shotFigure(p.shots[0], { caption: false }) : `<div class="row-scene">${flowScene(p.slug)}</div>`
-  return `<article class="prow reveal ${i % 2 ? 'flip' : ''}" style="${productAccent(p.slug)}">
-    <a class="prow-visual" href="/business-central/${p.slug}" data-link aria-label="${escapeHtml(p.name)} ansehen" tabindex="-1">${visual}</a>
-    <div class="prow-copy">
-      <p class="prow-n">${pad(i + 1)} / ${pad(products.length)}</p>
-      <div class="prow-id">${logoPlate(p, 'md')}<h2>${escapeHtml(p.name)}</h2></div>
-      <p class="prow-slogan">${escapeHtml(p.slogan)}</p>
-      <p>${escapeHtml(p.teaser)}</p>
-      <a class="link" href="/business-central/${p.slug}" data-link>Produkt ansehen ${icon('arrow')}</a>
+const VARIANTS = ['a', 'b', 'c', 'd', 'b', 'a', 'c']
+
+function productShow(p: Product, i: number): string {
+  const shot = p.shots[0]
+  return `<section class="pshow v-${VARIANTS[i % VARIANTS.length]}" id="${p.slug}" data-pshow style="${accentStyle(p.slug)}">
+    <div class="wrap pshow-in">
+      <div class="pshow-copy reveal">
+        <div class="prow-id">${logoPlate(p, 'md')}<h2>${escapeHtml(p.name)}</h2></div>
+        <p class="slogan">${escapeHtml(p.slogan)}</p>
+        <p class="teaser">${escapeHtml(p.teaser)}</p>
+        <a class="link" href="/business-central/${p.slug}" data-link>Produkt ansehen ${icon('arrow')}</a>
+      </div>
+      <div class="pshow-scene">${flowScene(p.slug)}</div>
+      ${shot ? `<div class="pshow-shot reveal">${shotFigure(shot, { caption: false })}</div>` : ''}
     </div>
-  </article>`
+  </section>`
 }
 
 function businessCentralPage(): string {
@@ -211,7 +220,8 @@ function businessCentralPage(): string {
       <h1>Sieben Produkte für Prozesse, die im ERP täglich Zeit kosten.</h1>
       <p class="page-lead">Rechnungen lesen, Projekte führen, Kunden überblicken, Testdaten erzeugen, Posten ausgleichen, Daten migrieren, Entwicklungsumgebungen ordnen. Jedes Produkt löst ein konkretes Problem und lässt die Entscheidung beim Menschen.</p>
     </section>
-    <section class="wrap prows">${products.map(productRow).join('')}</section>
+    <nav class="chipnav" aria-label="Produkte"><div class="wrap"><ul>${products.map((p) => `<li><a href="#${p.slug}" data-chip="${p.slug}">${logoPlate(p, 'sm')}${escapeHtml(p.name)}</a></li>`).join('')}</ul></div></nav>
+    ${products.map(productShow).join('')}
     ${contactBand()}
   `)
 }
@@ -221,46 +231,41 @@ function businessCentralPage(): string {
 function productPage(p: Product, index: number): string {
   const prev = products[(index + products.length - 1) % products.length]
   const next = products[(index + 1) % products.length]
-  const heroVisual = p.shots[0]
-    ? shotFigure(p.shots[0], { eager: true })
-    : `<figure class="shot shot-scene"><div class="shot-frame scene-frame">${flowScene(p.slug)}</div><figcaption>Von der vorhandenen Struktur zum vorbereiteten Projekt.</figcaption></figure>`
-  const flowBlock = `<div class="pflow-scene">${p.shots[0] ? flowScene(p.slug) : ''}</div>`
+  const first = p.shots[0]
   const rest = p.shots.slice(1)
   return layout(`
-    <article class="product" style="${productAccent(p.slug)}">
-      <header class="phero wrap">
-        <a class="back-link" href="/business-central" data-link>← Business Central</a>
-        <div class="phero-id">${logoPlate(p, 'lg')}<p class="phero-name">${escapeHtml(p.name)}<span>${escapeHtml(p.tagline)}</span></p></div>
-        <h1>${escapeHtml(p.slogan)}</h1>
-        <dl class="facts">${p.facts.map(([k, v]) => `<div><dt>${escapeHtml(k)}</dt><dd>${escapeHtml(v)}</dd></div>`).join('')}</dl>
+    <article class="product" style="${accentStyle(p.slug)}">
+      <header class="wrap phero">
+        <div class="phero-copy">
+          <a class="back-link" href="/business-central" data-link>← Business Central</a>
+          <div class="phero-id">${logoPlate(p, 'lg')}<p class="phero-name">${escapeHtml(p.name)}<span>${escapeHtml(p.tagline)}</span></p></div>
+          <h1>${escapeHtml(p.slogan)}</h1>
+          <p class="teaser">${escapeHtml(p.teaser)}</p>
+          <dl class="facts">${p.facts.map(([k, v]) => `<div><dt>${escapeHtml(k)}</dt><dd>${escapeHtml(v)}</dd></div>`).join('')}</dl>
+        </div>
+        <div class="phero-visual">${first ? shotFigure(first, { eager: true }) : flowScene(p.slug)}</div>
       </header>
 
-      <div class="wrap pshot">${heroVisual}</div>
-
-      <section class="wrap pblock reveal">
-        <p class="kicker">Das Problem</p>
-        <div class="pblock-body"><p class="big">${escapeHtml(p.problem)}</p></div>
+      <section class="wrap pstory reveal" aria-label="Problem und Lösung">
+        <div><p class="kicker">Das Problem</p><p class="big">${escapeHtml(p.problem)}</p></div>
+        <div class="pstory-arrow" aria-hidden="true"></div>
+        <div><p class="kicker">Die Lösung</p><p class="big">${escapeHtml(p.solution)}</p></div>
       </section>
 
-      <section class="wrap pblock reveal">
-        <p class="kicker">Die Lösung</p>
-        <div class="pblock-body"><p class="big">${escapeHtml(p.solution)}</p></div>
-      </section>
-
-      <section class="wrap pflow reveal ${index % 2 ? 'flip' : ''}" aria-label="So läuft der Prozess ab">
-        ${p.shots[0] ? flowBlock : ''}
+      <section class="wrap pflow reveal ${first ? '' : 'no-scene'}" aria-label="So läuft der Prozess ab" ${first ? 'data-flow-host data-step="0"' : ''}>
+        ${first ? `<div class="pflow-scene">${flowScene(p.slug)}</div>` : ''}
         <div class="pflow-copy">
-          <p class="kicker">So läuft es ab</p>
+          <p class="kicker">So läuft der Prozess ab</p>
           <ol class="steps">${p.steps.map((s, i) => `<li><span class="steps-n">${pad(i + 1)}</span><div><strong>${escapeHtml(s.title)}</strong><p>${escapeHtml(s.text)}</p></div></li>`).join('')}</ol>
         </div>
       </section>
 
       <section class="wrap pvalue">
         <p class="kicker reveal">Mehrwert</p>
-        <ul class="value-list">${p.value.map((v, i) => `<li class="reveal"><span class="value-n">${pad(i + 1)}</span><h3>${escapeHtml(v.title)}</h3><p>${escapeHtml(v.text)}</p></li>`).join('')}</ul>
+        <ul class="value-list" style="margin-top:14px">${p.value.map((v) => `<li class="reveal"><h3>${escapeHtml(v.title)}</h3><p>${escapeHtml(v.text)}</p></li>`).join('')}</ul>
       </section>
 
-      ${rest.length ? `<section class="wrap pshots">${rest.map((s, i) => `<div class="pshots-item reveal ${i % 2 ? 'late' : ''}">${shotFigure(s)}</div>`).join('')}</section>` : ''}
+      ${rest.length ? `<section class="wrap pshots${rest.length === 1 ? ' one' : ''}">${rest.map((s, i) => `<div class="reveal ${i % 2 ? 'late' : ''}">${shotFigure(s)}</div>`).join('')}</section>` : ''}
 
       <section class="wrap pmeta reveal">
         <div><p class="kicker">Für wen</p><p>${escapeHtml(p.audience)}</p></div>
@@ -279,13 +284,22 @@ function productPage(p: Product, index: number): string {
 
 // ---- Weitere Projekte ---------------------------------------------------------------------
 
+function projectVisual(p: Project): string {
+  if (p.slug === 'floday-dayra') return `<div class="dayra-wrap">${dayraStage(true)}</div>`
+  return hasFlow(p.slug) ? flowScene(p.slug) : ''
+}
+
 function projectRow(p: Project, i: number): string {
-  return `<li class="row reveal"><a href="/projects/${p.slug}" data-link>
-    <span class="row-n">${pad(i + 1)}</span>
-    <span class="row-title">${p.logo ? `<img class="row-logo" src="${escapeHtml(p.logo)}" alt="" width="28" height="28" loading="lazy" />` : ''}<strong>${escapeHtml(p.title)}</strong><em>${escapeHtml(p.kicker)}</em></span>
-    <span class="row-text">${escapeHtml(p.summary)}</span>
-    <span class="row-go" aria-hidden="true">${icon('arrow')}</span>
-  </a></li>`
+  return `<article class="pj reveal ${i % 2 ? 'flip' : ''}" style="${accentStyle(p.slug)}">
+    <div class="pj-scene">${projectVisual(p)}</div>
+    <div class="pj-copy">
+      <p class="kicker">${escapeHtml(p.kicker)}</p>
+      <h3>${p.logo ? `<img src="${escapeHtml(p.logo)}" alt="" width="34" height="34" loading="lazy" />` : ''}${escapeHtml(p.title)}</h3>
+      <p class="sum">${escapeHtml(p.summary)}</p>
+      <div class="tags">${p.highlights.slice(0, 4).map((h) => `<span>${escapeHtml(h)}</span>`).join('')}</div>
+      <a class="link" href="/projects/${p.slug}" data-link>Projekt ansehen ${icon('arrow')}</a>
+    </div>
+  </article>`
 }
 
 function projectsPage(): string {
@@ -295,10 +309,12 @@ function projectsPage(): string {
       <h1>Aus dem Berufsalltag und aus eigenen Produktideen.</h1>
       <p class="page-lead">Neben den sieben Business-Central-Produkten entstehen Lösungen und Integrationen für Kunden sowie eigene SaaS-Plattformen. Kundendaten und interner Quellcode bleiben bewusst außen vor.</p>
     </section>
+    <div class="wrap">
     ${projectGroups.map((group) => {
       const list = group.slugs.map((s) => projects.find((p) => p.slug === s)).filter((p): p is Project => Boolean(p))
-      return `<section class="section wrap">${sectionHead('Projekte', escapeHtml(group.title), group.text)}<ul class="rows">${list.map(projectRow).join('')}</ul></section>`
+      return `<div class="group-head">${sectionHead('Projekte', escapeHtml(group.title), group.text)}</div>${list.map(projectRow).join('')}`
     }).join('')}
+    </div>
     ${contactBand()}
   `)
 }
@@ -307,22 +323,24 @@ function projectDetailPage(project: Project): string {
   const all = projectGroups.flatMap((g) => g.slugs)
   const idx = all.indexOf(project.slug)
   const next = projects.find((p) => p.slug === all[(idx + 1) % all.length])
-  const isDayra = project.slug === 'floday-dayra'
-  const scene = hasFlow(project.slug) ? flowScene(project.slug) : ''
-  const meta = flowMeta(project.slug)
   return layout(`
-    <article class="product" style="${productAccent(project.slug)}">
-      <header class="phero wrap">
-        <a class="back-link" href="/projects" data-link>← Weitere Projekte</a>
-        <p class="kicker">${escapeHtml(project.kicker)}</p>
-        <h1>${project.logo ? `<img class="title-logo" src="${escapeHtml(project.logo)}" alt="" width="56" height="56" />` : ''}${escapeHtml(project.title)}</h1>
-        <p class="page-lead">${escapeHtml(project.summary)}</p>
-        ${project.website ? `<p><a class="btn" href="${escapeHtml(project.website)}" target="_blank" rel="noopener noreferrer">floday.de besuchen ${icon('external', 16)}</a></p>` : ''}
+    <article class="product" style="${accentStyle(project.slug)}">
+      <header class="wrap phero">
+        <div class="phero-copy">
+          <a class="back-link" href="/projects" data-link>← Weitere Projekte</a>
+          <p class="kicker">${escapeHtml(project.kicker)}</p>
+          <h1 style="max-width:20ch;margin-top:14px">${project.logo ? `<img src="${escapeHtml(project.logo)}" alt="" width="44" height="44" style="vertical-align:-8px;margin-right:12px;object-fit:contain" />` : ''}${escapeHtml(project.title)}</h1>
+          <p class="teaser">${escapeHtml(project.summary)}</p>
+          ${project.website ? `<p style="margin-top:24px"><a class="btn" href="${escapeHtml(project.website)}" target="_blank" rel="noopener noreferrer">floday.de besuchen ${icon('external', 16)}</a></p>` : ''}
+        </div>
+        <div class="phero-visual">${projectVisual(project)}</div>
       </header>
-      ${isDayra ? dayraShowcase() : scene ? `<section class="wrap pshot"><figure class="shot shot-scene"><div class="shot-frame scene-frame">${scene}</div><figcaption>${escapeHtml(meta?.label ?? '')}</figcaption></figure></section>` : ''}
-      <section class="wrap pblock reveal"><p class="kicker">Ausgangslage</p><div class="pblock-body"><p class="big">${escapeHtml(project.challenge)}</p></div></section>
-      <section class="wrap pblock reveal"><p class="kicker">Lösung</p><div class="pblock-body"><p class="big">${escapeHtml(project.solution)}</p></div></section>
-      <section class="wrap pvalue"><p class="kicker reveal">Wirkung</p><ul class="value-list">${project.impact.map((item, i) => `<li class="reveal"><span class="value-n">${pad(i + 1)}</span><h3>${escapeHtml(item)}</h3></li>`).join('')}</ul></section>
+      <section class="wrap pstory reveal" aria-label="Ausgangslage und Lösung">
+        <div><p class="kicker">Ausgangslage</p><p class="big">${escapeHtml(project.challenge)}</p></div>
+        <div class="pstory-arrow" aria-hidden="true"></div>
+        <div><p class="kicker">Lösung</p><p class="big">${escapeHtml(project.solution)}</p></div>
+      </section>
+      <section class="wrap pvalue"><p class="kicker reveal">Wirkung</p><ul class="value-list" style="margin-top:14px">${project.impact.map((item) => `<li class="reveal"><h3>${escapeHtml(item)}</h3></li>`).join('')}</ul></section>
       <section class="wrap pmeta reveal">
         <div><p class="kicker">Schwerpunkte</p><p>${project.highlights.map(escapeHtml).join(' · ')}</p></div>
         <div><p class="kicker">Technik</p><p>${project.technologies.map(escapeHtml).join(' · ')}</p></div>
@@ -337,14 +355,18 @@ function projectDetailPage(project: Project): string {
 // ---- Expertise, Über mich, Kontakt ---------------------------------------------------------
 
 function expertisePage(): string {
+  const tabs = skillGroups.map((g, i) => `<button class="skill-tab${i === 0 ? ' on' : ''}" type="button" data-skill="${i}" aria-expanded="${i === 0}"><strong>${escapeHtml(g.title)}</strong><small>${escapeHtml(g.subtitle)}</small></button><div class="skill-items"><div><ul>${g.items.map((it) => `<li>${escapeHtml(it)}</li>`).join('')}</ul></div></div>`).join('')
   return layout(`
     <section class="page-head wrap reveal">
       <p class="kicker">Expertise</p>
       <h1>Microsoft Business Applications, ergänzt um moderne Produktentwicklung.</h1>
       <p class="page-lead">Mein Schwerpunkt liegt auf Dynamics 365, Business Central, Integrationen und Prozessautomatisierung. Dazu kommen TypeScript-SaaS, Datenbanken, DevOps und AI-assisted Engineering.</p>
     </section>
-    <section class="wrap skills">${skillGroups.map((g, i) => `<div class="skill reveal"><p class="skill-n">${pad(i + 1)}</p><div class="skill-head"><h2>${escapeHtml(g.title)}</h2><p>${escapeHtml(g.subtitle)}</p></div><ul>${g.items.map((it) => `<li>${escapeHtml(it)}</li>`).join('')}</ul></div>`).join('')}</section>
-    <section class="section wrap">
+    <section class="wrap stackview" data-skills>
+      <div class="reveal">${skillStack(skillGroups.length)}</div>
+      <div class="skill-tabs reveal">${tabs}</div>
+    </section>
+    <section class="wrap">
       <div class="mindset reveal">
         <p class="kicker">Arbeitsweise</p>
         <h2>Vom Bildschirm bis zum Geschäftsergebnis.</h2>
@@ -364,11 +386,11 @@ function aboutPage(): string {
         <h1>Softwareentwicklung mit Blick auf Fachlichkeit und Produkt.</h1>
         <p class="page-lead">Ich arbeite als Dynamics-365-Developer in Köln. Mein Alltag verbindet Business Central, CRM, C#, AL, JavaScript, APIs, Reports und Integrationslogik. Parallel entwickle ich eigene Produkte – für Business Central und als SaaS.</p>
       </div>
-      <img class="about-photo" src="/assets/samer-dadah.jpg" alt="Samer Dadah" width="314" height="314" />
+      <div class="about-visual" aria-hidden="true"><span class="gem g1"></span><span class="gem g2"></span><span class="gem g3"></span><div class="core"><img src="/assets/samer-dadah.jpg" alt="" width="314" height="314" /></div></div>
     </section>
     <section class="section wrap about-grid">
       <div>${sectionHead('Beruflicher Weg', 'Stationen, die meine Arbeit prägen.')}
-        <ol class="timeline">${experience.map((item) => `<li class="reveal"><span class="tl-date">${escapeHtml(item.period)}</span><div><h3>${escapeHtml(item.title)}</h3><strong>${escapeHtml(item.company)}</strong><p>${escapeHtml(item.text)}</p></div></li>`).join('')}</ol>
+        <ol class="timeline">${experience.map((item) => `<li class="reveal"><span class="tl-date">${escapeHtml(item.period)}</span><h3>${escapeHtml(item.title)}</h3><strong>${escapeHtml(item.company)}</strong><p>${escapeHtml(item.text)}</p></li>`).join('')}</ol>
       </div>
       <aside class="reveal"><dl class="facts facts-col"><div><dt>Rolle</dt><dd>Dynamics 365 Developer</dd></div><div><dt>Region</dt><dd>${profile.location}</dd></div><div><dt>Fokus</dt><dd>Business Central, CRM, APIs, SaaS</dd></div><div><dt>Sprachen</dt><dd>Arabisch, Deutsch, Englisch</dd></div></dl><p><a class="btn" href="${profile.resume}" target="_blank" rel="noopener">Lebenslauf öffnen ${icon('download')}</a></p></aside>
     </section>
@@ -473,10 +495,17 @@ function render(): void {
   wireTheme()
   wireMobileMenu()
   wireReveal()
-  wireStage()
+  wireExplorer()
+  wireOrbit()
+  wireSkills()
+  wireChipnav()
+  wireZoom()
   wireContact()
   wireFlows(appRoot)
-  window.scrollTo({ top: 0, behavior: 'auto' })
+  const hash = window.location.hash.slice(1)
+  const target = hash ? document.getElementById(hash) : null
+  if (target) target.scrollIntoView({ block: 'start' })
+  else window.scrollTo({ top: 0, behavior: 'auto' })
 }
 
 function wireNavigation(): void {
@@ -505,7 +534,7 @@ function setTheme(theme: 'light' | 'dark'): void {
   document.documentElement.dataset.theme = theme
   localStorage.setItem('theme', theme)
   const meta = document.querySelector<HTMLMetaElement>('meta[name="theme-color"]')
-  if (meta) meta.content = theme === 'dark' ? '#14171a' : '#faf9f8'
+  if (meta) meta.content = theme === 'dark' ? '#071419' : '#f1f6f8'
   applyThemeIcon()
 }
 
@@ -557,26 +586,97 @@ function wireReveal(): void {
   items.forEach((item) => observer.observe(item))
 }
 
-function wireStage(): void {
-  const root = document.querySelector<HTMLElement>('[data-stage-root]')
+function wireExplorer(): void {
+  const root = document.querySelector<HTMLElement>('[data-explorer]')
   if (!root) return
-  const items = Array.from(root.querySelectorAll<HTMLElement>('.stage-item'))
+  const items = Array.from(root.querySelectorAll<HTMLElement>('.ex-item'))
+  const scenes = Array.from(root.querySelectorAll<SVGSVGElement>('svg.bfm'))
   const activate = (slug: string) => {
     items.forEach((item) => {
-      const button = item.querySelector<HTMLButtonElement>('.stage-btn')
-      const on = button?.dataset.stage === slug
+      const button = item.querySelector<HTMLButtonElement>('.ex-btn')
+      const on = button?.dataset.ex === slug
       item.classList.toggle('is-active', on)
       button?.setAttribute('aria-expanded', String(on))
     })
+    scenes.forEach((svg) => {
+      const on = svg.dataset.flow === slug
+      if (on && !svg.classList.contains('on')) restartFlow(svg)
+      svg.classList.toggle('on', on)
+    })
   }
   items.forEach((item) => {
-    const button = item.querySelector<HTMLButtonElement>('.stage-btn')
+    const button = item.querySelector<HTMLButtonElement>('.ex-btn')
     if (!button) return
-    const slug = button.dataset.stage ?? ''
+    const slug = button.dataset.ex ?? ''
     button.addEventListener('click', () => activate(slug))
-    button.addEventListener('mouseenter', () => { if (window.matchMedia('(hover: hover) and (min-width: 960px)').matches) activate(slug) })
-    button.addEventListener('focus', () => { if (window.matchMedia('(min-width: 960px)').matches) activate(slug) })
+    button.addEventListener('mouseenter', () => { if (window.matchMedia('(hover: hover) and (min-width: 901px)').matches) activate(slug) })
   })
+}
+
+function wireOrbit(): void {
+  const orbit = document.querySelector<HTMLElement>('[data-orbit]')
+  if (!orbit) return
+  if (!window.matchMedia('(prefers-reduced-motion: reduce)').matches && window.matchMedia('(hover: hover)').matches) {
+    orbit.addEventListener('pointermove', (e) => {
+      const r = orbit.getBoundingClientRect()
+      orbit.style.setProperty('--px', (((e.clientX - r.left) / r.width) * 2 - 1).toFixed(2))
+      orbit.style.setProperty('--py', (((e.clientY - r.top) / r.height) * 2 - 1).toFixed(2))
+    })
+    orbit.addEventListener('pointerleave', () => { orbit.style.setProperty('--px', '0'); orbit.style.setProperty('--py', '0') })
+  }
+  if ('IntersectionObserver' in window) {
+    new IntersectionObserver(([entry]) => orbit.classList.toggle('paused', !entry?.isIntersecting)).observe(orbit)
+  }
+}
+
+function wireSkills(): void {
+  const root = document.querySelector<HTMLElement>('[data-skills]')
+  if (!root) return
+  const tabs = Array.from(root.querySelectorAll<HTMLButtonElement>('.skill-tab'))
+  const layers = Array.from(root.querySelectorAll<SVGGElement>('.layer'))
+  const set = (index: number) => {
+    tabs.forEach((t, i) => { t.classList.toggle('on', i === index); t.setAttribute('aria-expanded', String(i === index)) })
+    layers.forEach((l) => l.classList.toggle('on', Number(l.dataset.layer) === index))
+  }
+  tabs.forEach((t, i) => {
+    t.addEventListener('click', () => set(i))
+    t.addEventListener('mouseenter', () => { if (window.matchMedia('(hover: hover)').matches) set(i) })
+  })
+  layers.forEach((l) => l.addEventListener('click', () => set(Number(l.dataset.layer))))
+  set(0)
+}
+
+function wireChipnav(): void {
+  const chips = Array.from(document.querySelectorAll<HTMLAnchorElement>('[data-chip]'))
+  if (!chips.length || !('IntersectionObserver' in window)) return
+  const sections = Array.from(document.querySelectorAll<HTMLElement>('[data-pshow]'))
+  const observer = new IntersectionObserver((entries) => {
+    entries.forEach((entry) => {
+      if (!entry.isIntersecting) return
+      chips.forEach((c) => c.classList.toggle('on', c.dataset.chip === entry.target.id))
+      chips.find((c) => c.classList.contains('on'))?.scrollIntoView({ block: 'nearest', inline: 'center' })
+    })
+  }, { rootMargin: '-30% 0px -60% 0px' })
+  sections.forEach((s) => observer.observe(s))
+}
+
+function wireZoom(): void {
+  const dialog = document.querySelector<HTMLDialogElement>('#lightbox')
+  if (!dialog || typeof dialog.showModal !== 'function') return
+  const img = dialog.querySelector('img') as HTMLImageElement
+  const cap = dialog.querySelector('p') as HTMLParagraphElement
+  document.querySelectorAll<HTMLButtonElement>('[data-zoom]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const visible = Array.from(btn.querySelectorAll('img')).find((i) => getComputedStyle(i).display !== 'none') ?? btn.querySelector('img')
+      if (!visible) return
+      img.src = visible.currentSrc || visible.src
+      img.alt = visible.alt
+      cap.textContent = btn.dataset.caption ?? ''
+      dialog.showModal()
+    })
+  })
+  dialog.addEventListener('click', (e) => { if (e.target !== img) dialog.close() })
+  dialog.querySelector('#lightbox-close')?.addEventListener('click', () => dialog.close())
 }
 
 function toast(message: string): void {

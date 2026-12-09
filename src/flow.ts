@@ -1,321 +1,506 @@
-// Business Flow Motion – eine gemeinsame Animationssprache für alle Produkt- und Projektszenen.
-//
-// Regeln, die für jede Szene gelten:
-//  - Alle Szenen teilen ein Raster (520 × 320), eine Prozessschiene mit vier Schritten
-//    und denselben Takt (ein Durchlauf = --flow-cycle, vier Stationen).
-//  - Linien werden gezeichnet (stroke-dashoffset), Datenpunkte laufen mit konstanter
-//    Geschwindigkeit entlang dieser Linien, Quadrate stehen für Objekte, Rauten für Prüfungen.
-//  - Jede Szene hat genau eine Akzentfarbe (hell/dunkel).
-//  - Ohne Bewegung (prefers-reduced-motion) zeigt jede Szene ihren fertigen Endzustand.
+// Fluent Business Motion – gemeinsame Bewegungs-, Licht- und Materialsprache.
+// Szenen sind freistehende SVG-Kompositionen (kein Container, keine Fläche) aus isometrischen
+// Glasobjekten und Lichtimpulsen. Zeitsteuerung per SMIL (ein 12-Sekunden-Zyklus), Pausieren
+// außerhalb des Sichtbereichs per IntersectionObserver.
 
-export type FlowMeta = { accent: [string, string]; steps: [string, string, string, string]; label: string }
+const CY = 12
+/** Zeitpunkt, an dem alle Szenen ihr Ergebnis zeigen (reduzierte Bewegung, Vorschau). */
+const REST = 8.8
+const K = 0.866
 
-type K = number | undefined
+export type Hue = 'teal' | 'blue' | 'green' | 'petrol' | 'amber' | 'white'
+const HEX: Record<Hue, string> = { teal: '#22c3b7', blue: '#3d8bf2', green: '#4fcf6e', petrol: '#1b8296', amber: '#ffab40', white: '#ffffff' }
+const EASE = '.4 0 .2 1'
 
-// Beginn der vier Stationen innerhalb eines Durchlaufs, in Prozent.
-const START = [5, 24, 43, 62]
+// ---- Material-Definitionen (einmal pro Seite) ------------------------------------------------
 
-export function flowKeyframes(): string {
-  let css = '@keyframes bfm-all{0%{opacity:0}3%{opacity:1}94%{opacity:1}99%,100%{opacity:0}}'
-  css += '@keyframes bfm-prog{0%,4%{stroke-dashoffset:1}78%,100%{stroke-dashoffset:0}}'
-  START.forEach((a, k) => {
-    const b = a + 7
-    const c = a + 13
-    const e = a + 15
-    css += `@keyframes bfm-r${k}{0%,${a}%{opacity:0;transform:translateY(8px)}${b}%,100%{opacity:1;transform:none}}`
-    css += `@keyframes bfm-d${k}{0%,${a}%{stroke-dashoffset:1}${c}%,100%{stroke-dashoffset:0}}`
-    css += `@keyframes bfm-t${k}{0%,${a}%{offset-distance:0%;opacity:0}${a + 1}%{opacity:1}${c}%{offset-distance:100%;opacity:1}${e}%,100%{offset-distance:100%;opacity:0}}`
-    css += `@keyframes bfm-s${k}{0%,${a}%{transform:translate(0,0);opacity:0}${a + 1}%{opacity:1}${c}%{transform:translate(var(--dx,0),var(--dy,0));opacity:1}${e}%,100%{transform:translate(var(--dx,0),var(--dy,0));opacity:0}}`
-    css += `@keyframes bfm-g${k}{0%,${a}%{transform:scale(var(--gx,1),var(--gy,1))}${c}%,100%{transform:none}}`
-    css += `@keyframes bfm-p${k}{0%,${a}%{opacity:0;transform:scale(.4)}${b}%,100%{opacity:1;transform:none}}`
-    css += `@keyframes bfm-n${k}{0%,${a}%{opacity:.42;fill:var(--f-soft)}${a + 2}%,${a + 17}%{opacity:1;fill:var(--flow)}${a + 21}%,100%{opacity:1;fill:var(--f-ink)}}`
-    css += `@keyframes bfm-x${k}{0%,${a}%{opacity:1}${a + 4}%,100%{opacity:0}}`
-    css += `@keyframes bfm-k${k}{0%,${a}%{fill:var(--f-bg);stroke:var(--f-line)}${a + 2}%,100%{fill:var(--flow);stroke:var(--flow)}}`
+export function flowDefs(): string {
+  const hues = Object.keys(HEX) as Hue[]
+  const body = hues.map((h) => {
+    const c = HEX[h]
+    return `
+    <linearGradient id="gt-${h}" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fff" style="stop-opacity:var(--sheen)"/><stop offset=".55" stop-color="${c}" style="stop-opacity:var(--o1)"/><stop offset="1" stop-color="${c}" style="stop-opacity:var(--o2)"/></linearGradient>
+    <linearGradient id="gl-${h}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${c}" style="stop-opacity:var(--of1)"/><stop offset="1" stop-color="${c}" style="stop-opacity:var(--of2)"/></linearGradient>
+    <linearGradient id="gr-${h}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${c}" style="stop-opacity:var(--or1)"/><stop offset="1" stop-color="${c}" style="stop-opacity:var(--or2)"/></linearGradient>
+    <radialGradient id="o-${h}" cx=".36" cy=".3" r=".78"><stop offset="0" stop-color="#fff" stop-opacity=".95"/><stop offset=".35" stop-color="${c}"/><stop offset="1" stop-color="${c}" style="stop-opacity:var(--orb)"/></radialGradient>
+    <radialGradient id="h-${h}"><stop offset="0" stop-color="${c}" stop-opacity=".85"/><stop offset=".45" stop-color="${c}" stop-opacity=".25"/><stop offset="1" stop-color="${c}" stop-opacity="0"/></radialGradient>`
+  }).join('')
+  return `<svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false"><defs>${body}
+    <radialGradient id="shadow"><stop offset="0" stop-color="var(--shadow-c)" style="stop-opacity:var(--shadow-o)"/><stop offset="1" stop-color="var(--shadow-c)" stop-opacity="0"/></radialGradient>
+    <linearGradient id="beam" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#22c3b7" stop-opacity="0"/><stop offset=".6" stop-color="#22c3b7" stop-opacity=".5"/><stop offset="1" stop-color="#22c3b7" stop-opacity=".1"/></linearGradient>
+  </defs></svg>`
+}
+
+// ---- Zeitachse ---------------------------------------------------------------------------------
+
+const n2 = (n: number) => String(Math.round(n * 100) / 100)
+
+function track(attr: string, steps: Array<[number, string | number]>, tag = 'animate', extra = ''): string {
+  const s = [...steps].sort((a, b) => a[0] - b[0])
+  if (s[0][0] > 0) s.unshift([0, s[0][1]])
+  if (s[s.length - 1][0] < CY) s.push([CY, s[s.length - 1][1]])
+  const kt = s.map(([t]) => n2(Math.min(t, CY) / CY)).join(';')
+  const vals = s.map(([, v]) => v).join(';')
+  const sp = s.slice(1).map(() => EASE).join(';')
+  return `<${tag} attributeName="${attr}" ${extra} dur="${CY}s" repeatCount="indefinite" calcMode="spline" keyTimes="${kt}" keySplines="${sp}" values="${vals}"/>`
+}
+
+type Rev = { t: number; d?: number; out?: number; from?: [number, number]; m?: number; md?: number; fade?: number }
+
+/** Objekt erscheint (und wandert bei Bedarf an seinen Platz), löst sich am Ende des Zyklus auf. */
+function R(inner: string, o: Rev): string {
+  const d = o.fade ?? 0.8
+  const out = o.out ?? 10.6
+  const [fx, fy] = o.from ?? [0, 14]
+  const m = o.m ?? o.t
+  const md = o.md ?? 1.1
+  const op = track('opacity', [[0, 0], [o.t, 0], [o.t + d, 1], [out, 1], [out + 0.8, 0]])
+  const tr = track('transform', [[0, `${fx} ${fy}`], [m, `${fx} ${fy}`], [m + md, '0 0'], [out, '0 0'], [out + 0.8, '0 -8']], 'animateTransform', 'type="translate"')
+  return `<g opacity="0">${op}${tr}${inner}</g>`
+}
+
+/** Dauerhaftes, ruhiges Schweben. */
+function F(inner: string, amp = 4, per = 6, off = 0): string {
+  return `<g><animateTransform attributeName="transform" type="translate" dur="${per}s" begin="${-off}s" repeatCount="indefinite" calcMode="spline" keyTimes="0;.5;1" keySplines=".45 0 .55 1;.45 0 .55 1" values="0 0;0 ${-amp};0 0"/>${inner}</g>`
+}
+
+// ---- Geometrie ---------------------------------------------------------------------------------
+
+type Pt = [number, number]
+const pt = (p: Pt) => `${n2(p[0])},${n2(p[1])}`
+const pts = (ps: Pt[]) => ps.map(pt).join(' ')
+/** Rechteck der isometrischen Grundebene, Anker = Bildschirmmitte. */
+function quad(sx: number, sy: number, gx: number, gy: number, w: number, d: number): Pt[] {
+  const c = (dx: number, dy: number): Pt => [sx + (gx + dx - gy - dy) * K, sy + (gx + dx + gy + dy) / 2]
+  return [c(-w / 2, -d / 2), c(w / 2, -d / 2), c(w / 2, d / 2), c(-w / 2, d / 2)]
+}
+const poly = (ps: Pt[], face: 't' | 'l' | 'r', hue: Hue) => `<polygon class="e" fill="url(#g${face}-${hue})" points="${pts(ps)}"/>`
+
+/** Dünne Glasfläche. */
+const pane = (sx: number, sy: number, w: number, d: number, hue: Hue = 'teal') => poly(quad(sx, sy, 0, 0, w, d), 't', hue)
+/** Glasblock mit Dicke. */
+function slab(sx: number, sy: number, w: number, d: number, h: number, hue: Hue = 'teal'): string {
+  const t = quad(sx, sy, 0, 0, w, d)
+  const l: Pt[] = [t[3], t[2], [t[2][0], t[2][1] + h], [t[3][0], t[3][1] + h]]
+  const r: Pt[] = [t[1], t[2], [t[2][0], t[2][1] + h], [t[1][0], t[1][1] + h]]
+  return poly(l, 'l', hue) + poly(r, 'r', hue) + poly(t, 't', hue)
+}
+const cube = (sx: number, sy: number, s: number, hue: Hue = 'teal') => slab(sx, sy - s / 2, s, s, s, hue)
+const shade = (sx: number, sy: number, r = 60) => `<ellipse cx="${n2(sx)}" cy="${n2(sy)}" rx="${n2(r)}" ry="${n2(r * 0.42)}" fill="url(#shadow)"/>`
+const RATIOS = [0.82, 0.6, 0.72, 0.45, 0.66, 0.5]
+function rowGeom(w: number, d: number, i: number, n: number, from = 0.18): [number, number, number] {
+  const len = d * RATIOS[i % RATIOS.length] * 0.9
+  const gy = -d / 2 + d * 0.08 + len / 2
+  const gx = -w / 2 + w * (from + (i * (1 - from * 2)) / Math.max(n - 1, 1))
+  return [gx, gy, len]
+}
+/** Zeilen auf einer Fläche (Text-Andeutung). */
+function rows(sx: number, sy: number, w: number, d: number, n: number, hue: Hue = 'white'): string {
+  let out = ''
+  for (let i = 0; i < n; i++) {
+    const [gx, gy, len] = rowGeom(w, d, i, n)
+    out += `<polygon class="rw" fill="url(#gt-${hue})" points="${pts(quad(sx, sy, gx, gy, w * 0.07, len))}"/>`
+  }
+  return out
+}
+/** Eine hervorgehobene Zeile (Licht). */
+function lit(sx: number, sy: number, w: number, d: number, i: number, n: number, hue: Hue = 'teal'): string {
+  const [gx, gy, len] = rowGeom(w, d, i, n)
+  return `<polygon class="lit" fill="${HEX[hue]}" points="${pts(quad(sx, sy, gx, gy, w * 0.13, len + 4))}"/>`
+}
+const orb = (sx: number, sy: number, r: number, hue: Hue = 'teal') =>
+  `<g><circle cx="${n2(sx)}" cy="${n2(sy)}" r="${r * 2.6}" fill="url(#h-${hue})" opacity=".55"/><circle cx="${n2(sx)}" cy="${n2(sy)}" r="${r}" fill="url(#o-${hue})"/><circle cx="${n2(sx - r * 0.3)}" cy="${n2(sy - r * 0.35)}" r="${r * 0.25}" fill="#fff" opacity=".85"/></g>`
+const glow = (sx: number, sy: number, r: number, hue: Hue = 'teal', o = 0.5) => `<circle cx="${n2(sx)}" cy="${n2(sy)}" r="${r}" fill="url(#h-${hue})" opacity="${o}"/>`
+const tick = (sx: number, sy: number, s = 1, hue: Hue = 'green') => `<path class="tk" stroke="${HEX[hue]}" d="M${n2(sx - 6 * s)} ${n2(sy)}l${n2(4.6 * s)} ${n2(4.8 * s)} ${n2(8.6 * s)} ${n2(-10 * s)}"/>`
+const lab = (sx: number, sy: number, text: string) => `<text class="sl-t" x="${n2(sx)}" y="${n2(sy)}" text-anchor="middle">${text}</text>`
+const ring = (sx: number, sy: number, rx: number, hue: Hue = 'teal') => `<ellipse class="rg" cx="${n2(sx)}" cy="${n2(sy)}" rx="${n2(rx)}" ry="${n2(rx / 2)}" stroke="${HEX[hue]}"/>`
+
+/** Gebogene Lichtbahn zwischen zwei Bildschirmpunkten. */
+function arc(a: Pt, b: Pt, lift = 40): string {
+  return `M${pt(a)} Q${n2((a[0] + b[0]) / 2)},${n2((a[1] + b[1]) / 2 - lift)} ${pt(b)}`
+}
+const line = (a: Pt, b: Pt) => `M${pt(a)} L${pt(b)}`
+
+/** Sichtbare Verbindung, die sich zeichnet. */
+function link(d: string, t0: number, t1: number, hue: Hue = 'teal', out = 10.6): string {
+  const op = track('opacity', [[0, 0], [t0, 0], [t0 + 0.1, 1], [out, 1], [out + 0.8, 0]])
+  const dash = track('stroke-dashoffset', [[0, 1], [t0, 1], [t1, 0], [out + 0.8, 0]])
+  return `<path class="lk" d="${d}" pathLength="1" stroke="${HEX[hue]}" opacity="0" stroke-dasharray="1" stroke-dashoffset="1">${op}${dash}</path>`
+}
+
+/** Lichtimpuls entlang einer Bahn. */
+function pulse(d: string, t0: number, t1: number, hue: Hue = 'teal', r = 6): string {
+  const kt = `0;${n2(t0 / CY)};${n2(t1 / CY)};1`
+  const op = track('opacity', [[0, 0], [t0, 0], [t0 + 0.2, 1], [t1 - 0.2, 1], [t1, 0]])
+  return `<g opacity="0">${op}<circle r="${r * 2.8}" fill="url(#h-${hue})"/><circle r="${r * 0.55}" fill="#fff"/><animateMotion dur="${CY}s" repeatCount="indefinite" path="${d}" keyPoints="0;0;1;1" keyTimes="${kt}" calcMode="spline" keySplines="0 0 1 1;.5 0 .25 1;0 0 1 1"/></g>`
+}
+
+/** Senkrechter Lichtschnitt, der über eine Fläche fährt. */
+function sweep(sx: number, sy: number, w: number, d: number, h: number, t0: number, t1: number, hue: Hue = 'teal'): string {
+  const base = quad(sx, sy, 0, 0, w, d)
+  const a = base[0]
+  const b = base[1]
+  const p: Pt[] = [a, b, [b[0], b[1] - h], [a[0], a[1] - h]]
+  const op = track('opacity', [[0, 0], [t0, 0], [t0 + 0.3, 1], [t1 - 0.3, 1], [t1, 0]])
+  const tr = track('transform', [[0, '0 0'], [t0, '0 0'], [t1, `${n2(-d * K)} ${n2(d / 2)}`]], 'animateTransform', 'type="translate"')
+  return `<g opacity="0">${op}${tr}<polygon class="bm" fill="url(#beam)" points="${pts(p)}"/><path class="bm-l" stroke="${HEX[hue]}" d="M${pt(a)} L${pt(b)}"/></g>`
+}
+
+const spin = (inner: string, cx: number, cy: number, per: number) =>
+  `<g><animateTransform attributeName="transform" type="rotate" dur="${per}s" repeatCount="indefinite" values="0 ${cx} ${cy};360 ${cx} ${cy}"/>${inner}</g>`
+
+// ---- Szenen --------------------------------------------------------------------------------------
+
+type Scene = { label: string; hue: Hue; content: () => string }
+const sce: Record<string, Scene> = {}
+const bg = (hue: Hue, y = 215, r = 210, o = 0.3) => R(glow(320, y, r, hue, o), { t: 0, fade: 2, from: [0, 0] })
+
+// Lesewerk – Dokumente werden erfasst und in einen strukturierten Einkaufsbeleg überführt.
+sce.lesewerk = {
+  label: 'Dokumente werden erkannt und in einen Einkaufsbeleg überführt', hue: 'teal',
+  content: () => {
+    const docs: Array<[number, number, number]> = [[132, 262, 0.2], [146, 232, 0.7], [160, 202, 1.2]]
+    const top = docs[2]
+    const hits = [0, 1, 2, 3]
+    const tx = 486
+    const ty = 250
+    return `
+    ${bg('teal')}
+    ${docs.map(([x, y, t], i) => R(`${shade(x, y + 44, 62)}${pane(x, y, 82, 112, i === 2 ? 'teal' : 'white')}${rows(x, y, 82, 112, 5, 'white')}`, { t, from: [-40, -70], md: 1.4 })).join('')}
+    ${sweep(top[0], top[1], 82, 112, 52, 2.4, 4.8)}
+    ${hits.map((h, i) => R(lit(top[0], top[1], 82, 112, h, 5, 'teal'), { t: 3 + i * 0.55, from: [0, 0], fade: 0.5 })).join('')}
+    ${R(`${shade(tx, ty + 30, 92)}${slab(tx, ty, 118, 112, 12, 'teal')}${pane(tx, ty - 12, 118, 112, 'white')}`, { t: 1.8, from: [30, -10], md: 1.2 })}
+    ${hits.map((_, i) => R(`<polygon class="rw" fill="url(#gt-white)" points="${pts(quad(tx, ty - 12, -34 + i * 24, 4, 12, 78 - (i % 2) * 24))}"/>`, { t: 4.2 + i * 0.55, from: [0, 0], fade: 0.5 })).join('')}
+    ${hits.map((h, i) => pulse(arc([top[0] + 6 + h * 8, top[1] - 8 - h * 3], [tx - 30 + i * 18, ty - 22 + i * 8], 70), 3.2 + i * 0.55, 4.6 + i * 0.55, h % 2 ? 'blue' : 'teal', 5)).join('')}
+    ${R(`${orb(tx + 74, ty - 62, 12, 'green')}${tick(tx + 74, ty - 61, 1, 'white')}`, { t: 7, from: [0, 12] })}
+    ${R(lab(tx, ty + 92, 'Einkaufsbeleg · zur Prüfung'), { t: 7.4, from: [0, 0] })}`
+  },
+}
+
+// Projektwerk – Aufgaben, Zeitachse und Meilensteine bilden eine Projektstruktur.
+sce.projektwerk = {
+  label: 'Aufgaben und Meilensteine verbinden sich zu einer Projektstruktur', hue: 'blue',
+  content: () => {
+    const W = [120, 90, 140, 100]
+    const O = [-30, 20, -10, 30]
+    const lanes: Array<[number, number, number, number]> = W.map((w, i) => [360 - 31 * i + K * (O[i] ?? 0), 120 + 22 * i + 0.5 * (O[i] ?? 0), w, 1 + i * 0.6])
+    const ms: Array<[number, number, number]> = lanes.map(([x, y, w, t], i) => [x + (K * w) / 2 + 8, y + w / 4 - 22, t + 2.6 + i * 0.2])
+    return `
+    ${bg('blue', 215, 220)}
+    ${lanes.map(([x, y, w, t], i) => R(`${shade(x, y + 22, 44)}${slab(x, y, w, 22, 12, i % 2 ? 'teal' : 'blue')}`, { t, from: [-60, -20], md: 1.3 })).join('')}
+    ${link(line([ms[0][0], ms[0][1]], [ms[3][0], ms[3][1]]), 4.6, 6.4, 'blue')}
+    ${ms.map(([x, y, t], i) => R(`${glow(x, y, 36, 'blue', 0.55)}${cube(x, y, 20, i === 3 ? 'green' : 'blue')}`, { t, from: [0, -30], md: 0.9 })).join('')}
+    ${pulse(line([ms[0][0], ms[0][1]], [ms[3][0], ms[3][1]]), 6.2, 8.2, 'green', 6)}
+    ${R(`${orb(ms[3][0] + 6, ms[3][1] - 46, 12, 'green')}${tick(ms[3][0] + 6, ms[3][1] - 45, 1, 'white')}`, { t: 7.6, from: [0, 12] })}
+    ${R(lab(320, 372, 'Projektfortschritt'), { t: 7.4, from: [0, 0] })}`
+  },
+}
+
+// WorkHub – verteilte Informationen laufen im Kundenobjekt zusammen.
+sce.workhub = {
+  label: 'Verteilte Geschäftsinformationen laufen im Kundenobjekt zusammen', hue: 'green',
+  content: () => {
+    const sat: Array<[number, number, Hue, number, [number, number]]> = [[140, 120, 'blue', 1.0, [-90, -50]], [500, 120, 'teal', 1.5, [90, -50]], [130, 300, 'teal', 2.0, [-90, 40]], [510, 300, 'green', 2.5, [90, 40]]]
+    return `
+    ${bg('green', 225, 220)}
+    ${R(`${shade(320, 310, 96)}${cube(320, 240, 76, 'green')}${orb(320, 222, 9, 'white')}`, { t: 0.4, from: [0, 20] })}
+    ${sat.map(([x, y, h, t, f]) => R(F(`${shade(x, y + 34, 48)}${pane(x, y, 72, 72, h)}${rows(x, y, 72, 72, 3, 'white')}`, 4, 5 + t, t), { t, from: f, md: 1.5 })).join('')}
+    ${sat.map(([x, y], i) => link(arc([x, y], [320, 216], 34), 5 + i * 0.3, 6.4 + i * 0.3, 'green')).join('')}
+    ${sat.map(([x, y, , t], i) => pulse(arc([x, y], [320, 216], 34), t + 1.6, t + 3.2, i % 2 ? 'teal' : 'green', 6)).join('')}
+    ${R(`${ring(320, 300, 130, 'green')}${ring(320, 300, 168, 'teal')}`, { t: 6.4, from: [0, 0], fade: 1.2 })}
+    ${R(lab(320, 384, 'Eine zusammenhängende Kundenübersicht'), { t: 7.4, from: [0, 0] })}`
+  },
+}
+
+// BC Scenario Factory – aus einem Ursprung entsteht ein vollständiges Geschäftsszenario.
+sce['bc-scenario-factory'] = {
+  label: 'Aus einem Ursprung entstehen Stammdaten, Belege, Buchungen und Zahlungen', hue: 'teal',
+  content: () => {
+    const md: Array<[number, number, Hue]> = [[170, 112, 'teal'], [320, 98, 'blue'], [470, 112, 'green']]
+    const docs: Array<[number, number, number]> = [[190, 214, 3.2], [320, 208, 3.7], [450, 214, 4.2]]
+    return `
+    ${bg('teal', 200, 230)}
+    ${R(`${glow(320, 44, 40, 'teal', 0.8)}${orb(320, 44, 13, 'teal')}`, { t: 0.2, from: [0, -10] })}
+    ${md.map(([x, y, h], i) => link(arc([320, 50], [x, y - 16], 18 + i), 1.0 + i * 0.3, 2.2 + i * 0.3, h)).join('')}
+    ${md.map(([x, y, h], i) => pulse(arc([320, 50], [x, y - 16], 18 + i), 1.0 + i * 0.3, 2.2 + i * 0.3, h, 5)).join('')}
+    ${md.map(([x, y, h], i) => R(`${shade(x, y + 28, 34)}${cube(x, y, 38, h)}`, { t: 1.8 + i * 0.3, from: [0, -30], md: 0.9 })).join('')}
+    ${docs.map(([x, y, t]) => R(`${shade(x, y + 34, 44)}${pane(x, y, 66, 66, 'white')}${rows(x, y, 66, 66, 3, 'white')}`, { t, from: [0, -50], md: 1.2 })).join('')}
+    ${docs.map(([x, y, t], i) => link(line([md[i][0], md[i][1] + 24], [x, y - 28]), t, t + 0.9, md[i][2])).join('')}
+    ${docs.map(([x, y], i) => R(`${shade(x, y + 128, 44)}${slab(x, y + 108, 66, 66, 10, 'green')}${rows(x, y + 100, 66, 66, 3, 'white')}`, { t: 5.4 + i * 0.4, from: [0, -60], md: 1.1 })).join('')}
+    ${docs.map(([x, y], i) => pulse(line([x, y + 26], [x, y + 84]), 5 + i * 0.4, 5.9 + i * 0.4, 'green', 5)).join('')}
+    ${R(`${orb(240, 392, 9, 'amber')}${orb(400, 392, 9, 'green')}${link(line([250, 392], [390, 392]), 7.2, 8.2, 'green')}`, { t: 7, from: [0, 10] })}
+    ${pulse(line([250, 392], [390, 392]), 7.2, 8.4, 'green', 5)}`
+  },
+}
+
+// AL Agentura – lose Elemente organisieren sich zu einer Projektstruktur.
+sce['al-agentura'] = {
+  label: 'Lose Entwicklungselemente ordnen sich zu einer klaren Projektstruktur', hue: 'teal',
+  content: () => {
+    const nodes: Array<[number, number, number, Hue, number, [number, number]]> = [
+      [320, 86, 52, 'teal', 0.2, [-210, 120]],
+      [180, 202, 40, 'blue', 0.4, [140, -90]],
+      [320, 202, 40, 'blue', 0.6, [-60, 150]],
+      [460, 202, 40, 'blue', 0.8, [-190, -100]],
+      [130, 318, 28, 'white', 1.0, [150, -190]],
+      [230, 318, 28, 'green', 1.2, [-120, -170]],
+      [270, 318, 28, 'white', 1.4, [210, -60]],
+      [370, 318, 28, 'green', 1.6, [-250, -60]],
+      [410, 318, 28, 'white', 1.8, [60, -200]],
+      [510, 318, 28, 'green', 2.0, [-80, -190]],
+    ]
+    const edges: Array<[number, number]> = [[0, 1], [0, 2], [0, 3], [1, 4], [1, 5], [2, 6], [2, 7], [3, 8], [3, 9]]
+    return `
+    ${bg('teal', 210, 230, 0.28)}
+    ${edges.map(([a, b], i) => link(line([nodes[a][0], nodes[a][1] + 16], [nodes[b][0], nodes[b][1] - 12]), 4.6 + i * 0.12, 5.8 + i * 0.12, 'teal')).join('')}
+    ${nodes.map(([x, y, s, h, t, f], i) => R(F(`${shade(x, y + s * 0.8, s)}${i === 0 ? slab(x, y, s * 1.2, s * 1.2, 14, h) : cube(x, y, s * 0.8, h)}`, 3, 5 + (i % 3), i), { t, from: f, m: 3.2 + i * 0.15, md: 1.4, fade: 1 })).join('')}
+    ${pulse(line([320, 100], [320, 190]), 6.4, 7.3, 'teal', 5)}
+    ${pulse(arc([320, 100], [180, 190], 14), 6.5, 7.5, 'green', 5)}
+    ${pulse(arc([320, 100], [460, 190], 14), 6.6, 7.7, 'blue', 5)}
+    ${R(lab(320, 388, 'Vorschau prüfen · bestätigen · anlegen'), { t: 7.4, from: [0, 0] })}`
+  },
+}
+
+// OPOS Match – Zahlungen und offene Posten werden einander zugeordnet.
+sce['opos-match'] = {
+  label: 'Zahlungen und offene Rechnungen werden zugeordnet und bestätigt', hue: 'teal',
+  content: () => {
+    const inv: Array<[number, number, number]> = [[150, 112, 0.2], [150, 212, 0.5], [150, 312, 0.8]]
+    const pay: Array<[number, number, number]> = [[490, 150, 1.1], [490, 272, 1.4]]
+    return `
+    ${bg('teal', 220, 220, 0.28)}
+    ${inv.map(([x, y, t], i) => R(`${shade(x, y + 30, 48)}${slab(x, y, 84, 56, 8, i === 1 ? 'teal' : 'blue')}${rows(x, y - 6, 84, 56, 3, 'white')}`, { t, from: [-60, 0], md: 1.2 })).join('')}
+    ${pay.map(([x, y, t]) => R(`${shade(x, y + 30, 48)}${slab(x, y, 84, 56, 8, 'green')}${rows(x, y - 6, 84, 56, 2, 'white')}`, { t, from: [60, 0], md: 1.2 })).join('')}
+    ${sweep(320, 232, 40, 300, 150, 2.4, 3.6)}
+    ${link(arc([196, 212], [444, 150], 36), 3.4, 4.6, 'teal')}${pulse(arc([196, 212], [444, 150], 36), 3.4, 4.8, 'teal', 6)}
+    ${link(arc([196, 112], [444, 272], 20), 4.6, 5.8, 'green')}${pulse(arc([196, 112], [444, 272], 20), 4.6, 6.0, 'green', 6)}
+    ${link(arc([196, 312], [444, 272], 40), 4.8, 6, 'green')}${pulse(arc([196, 312], [444, 272], 40), 4.8, 6.2, 'green', 6)}
+    ${[[320, 170, 5.2], [320, 262, 6.4]].map(([x, y, t]) => R(`${orb(x, y, 12, 'green')}${tick(x, y + 1, 1, 'white')}`, { t, from: [0, 8], md: 0.7 })).join('')}
+    ${R(lab(320, 388, 'Bestätigt · Standardausgleich bucht'), { t: 7.2, from: [0, 0] })}`
+  },
+}
+
+// Stammdaten Import Framework – Daten laufen durch Validierung in eine konsistente Struktur.
+sce['stammdaten-import-framework'] = {
+  label: 'Unstrukturierte Daten durchlaufen die Validierung und werden zu einer Stammdatenstruktur', hue: 'teal',
+  content: () => {
+    const chaos: Array<[number, number, number, Hue, number]> = [[90, 120, 28, 'blue', 0.2], [64, 214, 22, 'teal', 0.5], [118, 290, 30, 'white', 0.8], [62, 346, 20, 'amber', 1.1], [150, 176, 20, 'green', 1.4]]
+    const grid: number[][] = [[430, 126], [500, 126], [430, 186], [500, 186], [430, 246], [500, 246]]
+    return `
+    ${bg('teal', 220, 220)}
+    ${chaos.map(([x, y, s, h, t], i) => R(F(`${shade(x, y + s * 0.8, s)}${i % 2 ? pane(x, y, s * 1.6, s * 1.2, h) : cube(x, y, s, h)}`, 4, 4 + i, i), { t, from: [0, -30] })).join('')}
+    ${R(`${glow(320, 262, 70, 'teal', 0.5)}<path class="rg" stroke="${HEX.teal}" d="M262 330 V210 Q320 150 378 210 V330"/><path class="rg" stroke="${HEX.white}" opacity=".6" d="M274 330 V214 Q320 166 366 214 V330"/>`, { t: 1.4, from: [0, 0], fade: 1.2 })}
+    ${R(`<rect class="bm" x="266" y="200" width="108" height="4" rx="2" fill="${HEX.teal}"><animate attributeName="y" values="326;206;326" dur="2.6s" repeatCount="indefinite"/></rect>`, { t: 2.2, from: [0, 0], out: 7.6 })}
+    ${chaos.map(([x, y, , h], i) => pulse(i === 3 ? `M${x},${y} C220,${y} 260,262 322,262 L324,330` : `M${x},${y} C230,${y} 270,262 322,262 C370,262 ${grid[i][0] - 40},${grid[i][1]} ${grid[i][0]},${grid[i][1]}`, 2.6 + i * 0.5, 4.8 + i * 0.5, h, 5)).join('')}
+    ${grid.map(([x, y], i) => R(`${shade(x, y + 24, 32)}${slab(x, y, 52, 40, 8, i % 3 === 2 ? 'green' : 'teal')}`, { t: 4.6 + i * 0.45, from: [-30, 0], md: 0.9 })).join('')}
+    ${R(`${orb(465, 330, 11, 'green')}${tick(465, 331, 1, 'white')}`, { t: 7.4, from: [0, 8] })}
+    ${R(lab(465, 376, 'Konsistente Stammdaten'), { t: 7.6, from: [0, 0] })}
+    ${R(lab(320, 372, 'Probelauf'), { t: 2.6, from: [0, 0], out: 7.4 })}`
+  },
+}
+
+// Wasserversorger – vom Messwert über den Tarif zur Abrechnung.
+sce.wasserversorger = {
+  label: 'Vom Messwert über die Tarifierung zur Abrechnung', hue: 'blue',
+  content: () => `
+    ${bg('blue')}
+    ${R(F(`${shade(140, 318, 72)}${slab(140, 262, 110, 110, 14, 'blue')}<circle cx="140" cy="244" r="34" class="rg" stroke="${HEX.white}"/>${spin(`<path class="hd" d="M140 244 L140 216"/>`, 140, 244, 6)}${orb(140, 244, 4, 'teal')}`, 3, 6), { t: 0.3, from: [0, 20] })}
+    ${R(`<path fill="url(#o-blue)" d="M140 70 C122 98 112 110 112 126 a28 28 0 0 0 56 0 C168 110 158 98 140 70Z"/><path d="M128 122 a14 14 0 0 0 10 14" stroke="#fff" stroke-width="3" stroke-linecap="round" fill="none" opacity=".8"/>`, { t: 0.8, from: [0, -30], md: 1 })}
+    ${link(arc([196, 240], [290, 252], 20), 2.4, 3.4, 'blue')}${pulse(arc([196, 240], [290, 252], 20), 2.4, 3.6, 'blue', 6)}
+    ${[0, 1, 2].map((i) => R(`${shade(340, 308, 44)}${slab(330 + i * 18, 280 - i * 40, 90, 54, 12, i === 2 ? 'green' : 'teal')}`, { t: 3.2 + i * 0.5, from: [0, -40], md: 1 })).join('')}
+    ${link(arc([400, 196], [496, 250], 24), 5.4, 6.4, 'teal')}${pulse(arc([400, 196], [496, 250], 24), 5.4, 6.6, 'green', 6)}
+    ${R(`${shade(522, 338, 58)}${pane(522, 290, 84, 110, 'white')}${rows(522, 290, 84, 110, 4, 'white')}${orb(566, 236, 12, 'green')}${tick(566, 237, 1, 'white')}`, { t: 6, from: [30, 0], md: 1.1 })}
+    ${R(lab(522, 382, 'Abrechnung'), { t: 7.2, from: [0, 0] })}`,
+}
+
+// CRM ↔ Business Central – zwei Systeme tauschen Daten gegenläufig aus.
+sce['crm-business-central-automation'] = {
+  label: 'Zwei Systeme tauschen Daten gegenläufig und synchron aus', hue: 'blue',
+  content: () => `
+    ${bg('blue', 215, 220, 0.28)}
+    ${R(F(`${shade(130, 326, 80)}${slab(130, 252, 120, 120, 16, 'blue')}${rows(130, 244, 120, 120, 4, 'white')}`, 3, 6), { t: 0.3, from: [-50, 0], md: 1.3 })}
+    ${R(F(`${shade(510, 326, 80)}${slab(510, 252, 120, 120, 16, 'teal')}${rows(510, 244, 120, 120, 4, 'white')}`, 3, 7, 2), { t: 0.7, from: [50, 0], md: 1.3 })}
+    ${R(`${shade(320, 290, 50)}${spin(`<ellipse class="rg" cx="320" cy="215" rx="58" ry="29" stroke="${HEX.teal}"/><ellipse class="rg" cx="320" cy="215" rx="40" ry="20" stroke="${HEX.white}" opacity=".6"/>`, 320, 215, 18)}${orb(320, 215, 13, 'teal')}`, { t: 1.8, from: [0, 10] })}
+    ${link(arc([186, 216], [300, 212], 46), 3, 4, 'blue')}${link(arc([454, 216], [340, 212], 46), 3.4, 4.4, 'teal')}
+    ${link(arc([186, 264], [300, 230], -40), 3.8, 4.8, 'teal')}${link(arc([454, 264], [340, 230], -40), 4.2, 5.2, 'blue')}
+    ${pulse(arc([186, 216], [300, 212], 46), 3, 4.4, 'blue', 6)}${pulse(arc([454, 216], [340, 212], 46), 3.4, 4.8, 'teal', 6)}
+    ${pulse(arc([300, 230], [186, 264], -40), 5, 6.4, 'teal', 5)}${pulse(arc([340, 230], [454, 264], -40), 5.4, 6.8, 'blue', 5)}
+    ${R(`${orb(320, 118, 12, 'green')}${tick(320, 119, 1, 'white')}`, { t: 6.6, from: [0, 8] })}
+    ${R(lab(320, 372, 'Synchronisation'), { t: 7, from: [0, 0] })}`,
+}
+
+// Business-Central-Prozesse – Auftrag, Buchung und Versand als durchgehender Beleg.
+sce['business-central-prozesse'] = {
+  label: 'Ein Beleg durchläuft Auftrag, Buchung und Versand', hue: 'teal',
+  content: () => `
+    ${bg('teal', 220, 220, 0.28)}
+    ${link(line([60, 330], [580, 330]), 0.3, 1.6, 'teal')}
+    ${R(`${shade(140, 274, 52)}${pane(140, 226, 80, 100, 'white')}${rows(140, 226, 80, 100, 4, 'white')}`, { t: 0.8, from: [0, -40], md: 1.2 })}
+    ${R(`${shade(320, 274, 52)}${slab(320, 222, 80, 100, 12, 'teal')}${rows(320, 214, 80, 100, 4, 'white')}`, { t: 3, from: [-60, 0], md: 1.3 })}
+    ${R(`${shade(500, 274, 58)}${cube(500, 222, 80, 'green')}`, { t: 5.2, from: [-60, 0], md: 1.3 })}
+    ${link(arc([190, 222], [268, 214], 18), 2.2, 3.2, 'teal')}${pulse(arc([190, 222], [268, 214], 18), 2.2, 3.6, 'teal', 6)}
+    ${link(arc([374, 214], [450, 214], 18), 4.4, 5.4, 'green')}${pulse(arc([374, 214], [450, 214], 18), 4.4, 5.8, 'green', 6)}
+    ${R(`${ring(320, 140, 40, 'teal')}${tick(320, 141, 1.2, 'teal')}`, { t: 4, from: [0, -10] })}
+    ${R(`${orb(500, 140, 12, 'green')}${tick(500, 141, 1, 'white')}`, { t: 6.6, from: [0, 8] })}
+    ${R(lab(140, 360, 'Auftrag'), { t: 1.6, from: [0, 0] })}${R(lab(320, 360, 'Buchung'), { t: 3.8, from: [0, 0] })}${R(lab(500, 360, 'Versand'), { t: 6, from: [0, 0] })}`,
+}
+
+// Zeiterfassung – Zeit wird erfasst und zu einer Auswertung.
+sce['zeiterfassung-business-central'] = {
+  label: 'Erfasste Arbeitszeit wird zu einer Auswertung', hue: 'green',
+  content: () => {
+    const ticks = Array.from({ length: 12 }, (_, i) => `<line class="rg" stroke="${HEX.white}" x1="${n2(170 + Math.sin((i * Math.PI) / 6) * 86)}" y1="${n2(236 - Math.cos((i * Math.PI) / 6) * 43)}" x2="${n2(170 + Math.sin((i * Math.PI) / 6) * 96)}" y2="${n2(236 - Math.cos((i * Math.PI) / 6) * 48)}"/>`).join('')
+    const bars: Array<[number, number, number, number]> = [[400, 250, 48, 1.8], [450, 276, 86, 2.4], [500, 302, 64, 3.0], [550, 328, 112, 3.6]]
+    return `
+    ${bg('green', 215, 220, 0.26)}
+    ${R(F(`${shade(170, 324, 92)}<ellipse cx="170" cy="236" rx="120" ry="60" class="e" fill="url(#gt-teal)"/><ellipse cx="170" cy="236" rx="100" ry="50" class="rg" stroke="${HEX.white}"/>${ticks}${spin(`<path class="hd" d="M170 236 L170 192"/>`, 170, 236, 8)}${spin(`<path class="hd" d="M170 236 L170 214"/>`, 170, 236, 48)}${orb(170, 236, 6, 'teal')}`, 3, 7), { t: 0.3, from: [0, 20] })}
+    ${bars.map(([x, y, h, t], i) => R(`${shade(x, y + 14, 30)}${slab(x, y - h + 10, 30, 30, h, i === 3 ? 'green' : 'teal')}`, { t, from: [0, 30], md: 1.1 })).join('')}
+    ${link(arc([236, 226], [396, 220], 40), 1.6, 2.8, 'teal')}${pulse(arc([236, 226], [396, 220], 40), 1.6, 3.2, 'teal', 6)}${pulse(arc([236, 226], [550, 190], 80), 4.6, 6.4, 'green', 6)}
+    ${R(`${orb(550, 150, 12, 'green')}${tick(550, 151, 1, 'white')}`, { t: 6.8, from: [0, 8] })}
+    ${R(lab(170, 362, 'Erfassen'), { t: 1.6, from: [0, 0] })}${R(lab(480, 372, 'Auswerten'), { t: 5, from: [0, 0] })}`
+  },
+}
+
+// Datenmigration – mehrere Quellen werden über ein Mapping in ein Ziel überführt.
+sce.datenmigration = {
+  label: 'Mehrere Datenquellen werden über ein Mapping in eine Zielstruktur überführt', hue: 'blue',
+  content: () => {
+    const src: Array<[number, number, Hue, number]> = [[120, 116, 'blue', 0.3], [120, 214, 'teal', 0.7], [120, 312, 'white', 1.1]]
+    return `
+    ${bg('blue', 215, 220, 0.28)}
+    ${src.map(([x, y, h, t]) => R(`${shade(x, y + 30, 46)}${slab(x, y, 76, 54, 8, h)}${rows(x, y - 6, 76, 54, 3, 'white')}`, { t, from: [-50, 0], md: 1.2 })).join('')}
+    ${R(`${shade(320, 300, 52)}${cube(320, 232, 70, 'blue')}${orb(320, 210, 8, 'white')}`, { t: 1.8, from: [0, 18], md: 1.1 })}
+    ${src.map(([x, y], i) => link(`M${x + 50},${y} C220,${y} 240,${214 + i * 8} 282,${214 + i * 8}`, 2.8 + i * 0.5, 4 + i * 0.5, 'blue')).join('')}
+    ${src.map(([x, y], i) => pulse(`M${x + 50},${y} C220,${y} 240,${214 + i * 8} 282,${214 + i * 8}`, 2.8 + i * 0.5, 4.2 + i * 0.5, i === 1 ? 'teal' : 'blue', 5)).join('')}
+    ${[0, 1, 2, 3].map((i) => R(`${shade(500, 130 + i * 62 + 26, 38)}${slab(500, 130 + i * 62, 120, 40, 8, i === 3 ? 'green' : 'teal')}`, { t: 5 + i * 0.5, from: [40, 0], md: 1 })).join('')}
+    ${[0, 1, 2, 3].map((i) => pulse(`M362,224 C410,224 420,${130 + i * 62} 452,${130 + i * 62}`, 4.4 + i * 0.5, 5.6 + i * 0.5, 'teal', 5)).join('')}
+    ${R(`${orb(596, 322, 11, 'green')}${tick(596, 323, 1, 'white')}`, { t: 7.4, from: [0, 8] })}
+    ${R(lab(120, 384, 'Quellen'), { t: 1.2, from: [0, 0] })}${R(lab(320, 336, 'Mapping'), { t: 2.2, from: [0, 0] })}${R(lab(500, 384, 'Zielstruktur'), { t: 6.6, from: [0, 0] })}`
+  },
+}
+
+// Commerce / CRM – mehrere Shops, Produkte und CRM an einer Plattform.
+sce['commerce-crm-platform'] = {
+  label: 'Mehrere Shops, Produkte und CRM auf einer gemeinsamen Plattform', hue: 'teal',
+  content: () => {
+    const sat: Array<[number, number, Hue, number]> = [[140, 116, 'teal', 1.0], [500, 116, 'blue', 1.4], [140, 312, 'green', 1.8], [500, 312, 'teal', 2.2]]
+    const shape = (x: number, y: number, i: number, h: Hue) => i < 2
+      ? `${slab(x, y, 86, 62, 18, h)}${slab(x, y - 30, 98, 20, 6, 'white')}`
+      : i === 2 ? cube(x, y, 56, h) : `${slab(x, y, 70, 70, 10, h)}${orb(x, y - 24, 12, 'white')}`
+    return `
+    ${bg('teal', 215, 230)}
+    ${R(`${shade(320, 316, 84)}${ring(320, 238, 120, 'teal')}${cube(320, 232, 64, 'teal')}${orb(320, 208, 8, 'white')}`, { t: 0.3, from: [0, 18] })}
+    ${sat.map(([x, y, h, t], i) => R(F(`${shade(x, y + 34, 46)}${shape(x, y, i, h)}`, 4, 5 + i, i), { t, from: [i % 2 ? 60 : -60, i < 2 ? -30 : 30], md: 1.4 })).join('')}
+    ${sat.map(([x, y], i) => link(arc([x, y], [320, 220], i < 2 ? 30 : -22), 3.2 + i * 0.3, 4.4 + i * 0.3, 'teal')).join('')}
+    ${sat.map(([x, y], i) => pulse(arc(i % 2 ? [320, 220] : [x, y], i % 2 ? [x, y] : [320, 220], i < 2 ? 30 : -22), 4 + i * 0.6, 5.6 + i * 0.6, i % 2 ? 'blue' : 'green', 5)).join('')}
+    ${R(lab(320, 392, 'Eine Plattform · mehrere Shops'), { t: 6.6, from: [0, 0] })}`
+  },
+}
+
+// API & Testautomatisierung – eine Anfrage passiert mehrere Prüfstationen.
+sce['api-testautomatisierung'] = {
+  label: 'Eine Anfrage durchläuft mehrere automatisierte Prüfstationen', hue: 'green',
+  content: () => {
+    const gates = [220, 320, 420]
+    return `
+    ${bg('green', 215, 220, 0.26)}
+    ${link(line([60, 300], [580, 300]), 0.3, 1.6, 'green')}
+    ${R(orb(90, 244, 13, 'blue'), { t: 0.6, from: [-20, 0] })}
+    ${gates.map((x, i) => R(`${glow(x, 224, 62, 'green', 0.35)}<path class="rg" stroke="${HEX.green}" d="M${x - 38} 290 V204 Q${x} 134 ${x + 38} 204 V290"/><path class="rg" stroke="${HEX.white}" opacity=".7" d="M${x - 28} 290 V208 Q${x} 154 ${x + 28} 208 V290"/>`, { t: 1.2 + i * 0.4, from: [0, 20], md: 1 })).join('')}
+    ${pulse('M90,244 L560,244', 2.6, 7.2, 'blue', 7)}
+    ${gates.map((x, i) => R(`${orb(x, 118 - (i % 2) * 6, 11, 'green')}${tick(x, 119 - (i % 2) * 6, 1, 'white')}`, { t: 3.4 + i * 1.5, from: [0, 10], md: 0.7 })).join('')}
+    ${R(`${orb(560, 244, 13, 'green')}${tick(560, 245, 1.1, 'white')}`, { t: 7.3, from: [0, 0], md: 0.8 })}
+    ${R(lab(320, 380, 'Request · Prüfung · Ergebnis'), { t: 7.4, from: [0, 0] })}`
+  },
+}
+
+// ---- Hero & Expertise: eigene Kompositionen ------------------------------------------------------
+
+/** Lichtbahnen vom Porträt zu den Produktlinsen (Koordinaten in Prozent). */
+export function orbitLines(targets: Pt[]): string {
+  const c: Pt = [50, 40]
+  const hues: Hue[] = ['teal', 'blue', 'green']
+  const body = targets.map((t, i) => {
+    const d = arc(c, t, 7)
+    const t0 = i * 1.6
+    const back = arc(t, c, 7)
+    const t1 = (i * 1.6 + 5.2) % 10.4
+    return `<path class="lk" d="${d}" stroke="${HEX[hues[i % 3]]}"/>${pulse(d, t0, t0 + 1.5, hues[i % 3], 0.85)}${pulse(back, t1, t1 + 1.5, hues[(i + 1) % 3], 0.7)}`
+  }).join('')
+  return `<svg class="bfm orbit-lines" viewBox="0 0 100 100" aria-hidden="true" focusable="false"><ellipse class="orbit-ring" cx="50" cy="47" rx="41" ry="31"/>${body}</svg>`
+}
+
+/** Geschichtetes Glasobjekt für die Kompetenzlandschaft (Ebene 0 = oben). */
+export function skillStack(count: number): string {
+  const hues: Hue[] = ['teal', 'green', 'blue', 'petrol', 'teal']
+  let layers = ''
+  for (let i = count - 1; i >= 0; i--) {
+    const sy = 96 + i * 60
+    layers += `<g class="layer" data-layer="${i}"><g class="layer-hit">${shade(230, sy + 52, 90)}${slab(230, sy, 150, 110, 12, hues[i % hues.length])}${rows(230, sy - 2, 150, 110, 3, 'white')}</g></g>`
+  }
+  const p = 'M230,20 L230,400'
+  return `<svg class="stack-svg bfm" viewBox="0 0 460 420" role="img" aria-label="Fünf Kompetenzebenen als geschichtete Glasobjekte" focusable="false">${glow(230, 215, 200, 'teal', 0.3)}${layers}${pulse(p, 1, 4.5, 'teal', 6)}${pulse(p, 6, 9.5, 'green', 6)}</svg>`
+}
+
+// ---- API -------------------------------------------------------------------------------------------
+
+export const flowMeta = (id: string): { label: string; hue: Hue } | undefined => {
+  const s = sce[id]
+  return s ? { label: s.label, hue: s.hue } : undefined
+}
+export const hasFlow = (id: string): boolean => id in sce
+export const flowIds = (): string[] => Object.keys(sce)
+
+/** Freistehende Szene (ohne Container). */
+export function flowScene(id: string, extra = ''): string {
+  const s = sce[id]
+  if (!s) return ''
+  return `<svg class="bfm ${extra}" viewBox="0 0 640 420" role="img" aria-label="${s.label}" data-flow="${id}" data-hue="${s.hue}" focusable="false">${s.content()}</svg>`
+}
+
+// ---- Laufzeit --------------------------------------------------------------------------------------
+
+type Live = SVGSVGElement & { __live?: boolean }
+const live = new Set<Live>()
+let timer = 0
+
+function syncSteps(): void {
+  live.forEach((svg) => {
+    const host = svg.closest<HTMLElement>('[data-flow-host]')
+    if (!host) return
+    const t = ((svg.getCurrentTime() % CY) + CY) % CY
+    const step = t < 3 ? 0 : t < 6 ? 1 : t < 9 ? 2 : 3
+    if (host.dataset.step !== String(step)) host.dataset.step = String(step)
   })
-  return css
 }
 
-let injected = false
-export function injectFlowStyles(): void {
-  if (injected || typeof document === 'undefined') return
-  injected = true
-  const style = document.createElement('style')
-  style.id = 'bfm-keyframes'
-  style.textContent = flowKeyframes()
-  document.head.appendChild(style)
+function setLive(svg: Live, on: boolean): void {
+  if (on === Boolean(svg.__live)) return
+  svg.__live = on
+  if (on) { svg.unpauseAnimations(); live.add(svg) } else { svg.pauseAnimations(); live.delete(svg) }
+  if (live.size && !timer) timer = window.setInterval(syncSteps, 250)
+  if (!live.size && timer) { window.clearInterval(timer); timer = 0 }
 }
 
-// ---- Bausteine -------------------------------------------------------------------------
-
-const an = (k: K) => (k === undefined ? '' : ' f-anim')
-const sty = (kind: string, k: K, extra = '') => {
-  const parts = [k === undefined ? '' : `animation-name:bfm-${kind}${k}`, extra].filter(Boolean).join(';')
-  return parts ? ` style="${parts}"` : ''
+/** Startet eine Szene von vorn (z. B. nach Produktwechsel). */
+export function restartFlow(svg: SVGSVGElement | null): void {
+  if (!svg) return
+  try { svg.setCurrentTime(0) } catch { /* noch nicht bereit */ }
 }
 
-const box = (x: number, y: number, w: number, h: number, k?: K, c = '') =>
-  `<rect class="f-box${an(k)} ${c}" x="${x}" y="${y}" width="${w}" height="${h}" rx="2"${sty('r', k)}/>`
-const bar = (x: number, y: number, w: number, k?: K, c = '') =>
-  `<rect class="f-bar${an(k)} ${c}" x="${x}" y="${y}" width="${w}" height="5" rx="1"${sty('r', k)}/>`
-const ln = (d: string, k?: K, c = '') => `<path class="f-line${an(k)} ${c}" d="${d}" pathLength="1"${sty('d', k)}/>`
-const txt = (x: number, y: number, s: string, k?: K, c = '') =>
-  `<text class="f-txt${an(k)} ${c}" x="${x}" y="${y}"${sty('r', k)}>${s}</text>`
-const dia = (cx: number, cy: number, r: number, k?: K, c = '') =>
-  `<path class="f-box f-dia${an(k)} ${c}" d="M${cx} ${cy - r}L${cx + r} ${cy}L${cx} ${cy + r}L${cx - r} ${cy}Z"${sty('p', k)}/>`
-const tick = (cx: number, cy: number, k?: K, c = '') =>
-  `<path class="f-check${an(k)} ${c}" d="M${cx - 5} ${cy}l3.5 3.5L${cx + 6} ${cy - 5}"${sty('p', k)}/>`
-const grp = (k: K, inner: string, kind = 'r', extra = '') =>
-  `<g class="${k === undefined ? '' : 'f-anim'}"${sty(kind, k, extra)}>${inner}</g>`
-const tok = (d: string, k: number) =>
-  `<circle class="f-tok f-anim" r="4.5" cx="0" cy="0" style="offset-path:path('${d}');animation-name:bfm-t${k}"/>`
-const scanY = (x: number, y: number, w: number, dy: number, k: number) =>
-  `<rect class="f-scan f-anim" x="${x}" y="${y}" width="${w}" height="2" style="--dy:${dy}px;animation-name:bfm-s${k}"/>`
-const scanX = (x: number, y: number, h: number, dx: number, k: number) =>
-  `<rect class="f-scan f-anim" x="${x}" y="${y}" width="2" height="${h}" style="--dx:${dx}px;animation-name:bfm-s${k}"/>`
-/** Wachsender Balken von links nach rechts. */
-const grow = (x: number, y: number, w: number, h: number, k: number, c = '') =>
-  `<rect class="f-fill f-anim ${c}" x="${x}" y="${y}" width="${w}" height="${h}" rx="2" style="--gx:0;transform-origin:0% 50%;animation-name:bfm-g${k}"/>`
-const growV = (x: number, y: number, w: number, h: number, k: number, c = '') =>
-  `<rect class="f-fill f-anim ${c}" x="${x}" y="${y}" width="${w}" height="${h}" rx="2" style="--gy:0;transform-origin:50% 100%;animation-name:bfm-g${k}"/>`
+let observer: IntersectionObserver | undefined
 
-const doc = (x: number, y: number, w: number, h: number, k?: K, rows = 4) =>
-  grp(
-    k,
-    box(x, y, w, h) +
-      Array.from({ length: rows }, (_, i) => bar(x + 12, y + 16 + i * 18, i % 2 ? w - 44 : w - 28)).join(''),
-  )
-
-// ---- Prozessschiene --------------------------------------------------------------------
-
-function rail(steps: string[]): string {
-  const xs = [80, 200, 320, 440]
-  return (
-    `<path class="f-rail" d="M20 284H500"/>` +
-    `<path class="f-prog f-anim" d="M20 284H500" pathLength="1" style="animation-name:bfm-prog;animation-timing-function:linear"/>` +
-    xs
-      .map(
-        (x, i) =>
-          `<rect class="f-tick f-anim" x="${x - 4}" y="280" width="8" height="8" style="animation-name:bfm-k${i}"/>` +
-          `<text class="f-step f-anim" x="${x}" y="308" text-anchor="middle" style="animation-name:bfm-n${i}">${steps[i]}</text>`,
-      )
-      .join('')
-  )
-}
-
-// ---- Szenen ----------------------------------------------------------------------------
-
-type Scene = FlowMeta & { body: string }
-
-const scenes: Record<string, Scene> = {
-  // BC-Produkte -------------------------------------------------------------------------
-  lesewerk: {
-    accent: ['#0a8fa0', '#3fd0e0'],
-    label: 'Ein Beleg wird erkannt, zugeordnet und als Einkaufsbeleg vorbereitet.',
-    steps: ['EINGANG', 'ERKENNUNG', 'ZUORDNUNG', 'PRÜFEN'],
-    body:
-      grp(0, box(36, 36, 120, 184) + bar(48, 58, 50) + bar(48, 84, 88) + bar(48, 106, 60) + bar(48, 128, 88) + bar(48, 150, 70) + bar(48, 172, 88) + bar(48, 196, 50)) +
-      txt(36, 26, 'PDF · SCAN · XML', 0) +
-      scanY(40, 40, 112, 172, 1) +
-      grp(1, ['84', '128', '172'].map((y) => `<rect class="f-hl" x="42" y="${Number(y) - 6}" width="104" height="16" rx="2"/>`).join('')) +
-      grp(2, box(332, 36, 168, 184) + txt(346, 60, 'EINKAUFSBELEG') + [['Kreditor', 95], ['Artikel', 135], ['Betrag', 175]].map(([l, y]) => txt(346, Number(y) + 4, String(l), undefined, 'f-soft') + `<rect class="f-fill" x="408" y="${Number(y) - 4}" width="${l === 'Betrag' ? 56 : 76}" height="10" rx="1"/>`).join('')) +
-      [[87, 95], [131, 135], [175, 175]].map(([a, b]) => ln(`M146 ${a}C240 ${a} 240 ${b} 332 ${b}`, 2)).join('') +
-      [[87, 95], [131, 135], [175, 175]].map(([a, b]) => tok(`M146 ${a}C240 ${a} 240 ${b} 332 ${b}`, 2)).join('') +
-      grp(3, dia(352, 244, 9, undefined, 'f-fillbox') + tick(352, 244) + txt(370, 249, 'SIE ENTSCHEIDEN', undefined, 'f-acc')),
-  },
-  projektwerk: {
-    accent: ['#c2600a', '#ffa347'],
-    label: 'Phasen, Aufgaben und Termine eines Projekts wachsen zu einem Zeitplan zusammen.',
-    steps: ['PLANEN', 'AUFGABEN', 'ZEITPLAN', 'FORTSCHRITT'],
-    body:
-      ln('M130 46H500M130 46v8M204 46v8M278 46v8M352 46v8M426 46v8M500 46v8', 0) +
-      grp(0, [['Planung', 84], ['Umsetzung', 122], ['Test', 160], ['Abnahme', 198]].map(([l, y]) => txt(36, Number(y) + 4, String(l), undefined, 'f-soft')).join('')) +
-      grp(1, `<rect class="f-box" x="140" y="76" width="92" height="16" rx="2"/>`) +
-      grp(1, `<rect class="f-box" x="240" y="114" width="112" height="16" rx="2"/>`) +
-      grp(2, `<rect class="f-box" x="360" y="152" width="84" height="16" rx="2"/><rect class="f-box" x="420" y="190" width="64" height="16" rx="2"/>`) +
-      ln('M232 84H236V122H240M352 122H356V160H360M444 160H448V198H452', 2) +
-      grp(2, dia(496, 198, 9, undefined, 'f-fillbox')) +
-      grow(140, 76, 92, 16, 3) + grow(240, 114, 68, 16, 3) +
-      scanX(236, 56, 160, 120, 3) +
-      grp(3, dia(46, 242, 7, undefined, 'f-fillbox') + txt(62, 247, 'IM PLAN', undefined, 'f-acc')),
-  },
-  workhub: {
-    accent: ['#6247d9', '#a695ff'],
-    label: 'Belege, Forderungen und Lieferungen eines Kunden laufen in einem Arbeitsbereich zusammen.',
-    steps: ['KUNDE', 'BELEGE', 'BEDARF', 'ORIGINAL'],
-    body:
-      grp(0, box(170, 84, 180, 114) + txt(186, 108, 'KUNDE 360', undefined, 'f-acc') + txt(186, 134, 'Saldo', undefined, 'f-soft') + txt(186, 156, 'Überfällig', undefined, 'f-soft') + txt(186, 178, 'Kreditlimit', undefined, 'f-soft')) +
-      grp(1, [['Angebote', 30, 40], ['Aufträge', 30, 108], ['Lieferungen', 30, 176], ['Rechnungen', 390, 40], ['Zahlungen', 390, 108], ['Mahnungen', 390, 176]].map(([l, x, y]) => box(Number(x), Number(y), 100, 32) + txt(Number(x) + 12, Number(y) + 20, String(l))).join('')) +
-      [[130, 56, 170, 128], [130, 124, 170, 150], [130, 192, 170, 172], [390, 56, 350, 128], [390, 124, 350, 150], [390, 192, 350, 172]]
-        .map(([a, b, c, d]) => ln(`M${a} ${b}C${(Number(a) + Number(c)) / 2} ${b} ${(Number(a) + Number(c)) / 2} ${d} ${c} ${d}`, 1)).join('') +
-      [[130, 56, 170, 128], [130, 124, 170, 150], [130, 192, 170, 172], [390, 56, 350, 128], [390, 124, 350, 150], [390, 192, 350, 172]]
-        .map(([a, b, c, d]) => tok(`M${a} ${b}C${(Number(a) + Number(c)) / 2} ${b} ${(Number(a) + Number(c)) / 2} ${d} ${c} ${d}`, 1)).join('') +
-      grow(280, 129, 56, 8, 2) + grow(280, 151, 36, 8, 2, 'f-warnfill') + grow(280, 173, 46, 8, 2) +
-      grp(2, `<circle class="f-warn" cx="494" cy="40" r="5"/>`) +
-      ln('M260 198V232', 3) + tok('M260 198V232', 3) + grp(3, box(196, 232, 128, 28) + txt(210, 250, 'ORIGINALBELEG')),
-  },
-  'bc-scenario-factory': {
-    accent: ['#1c6fcf', '#6cb4ff'],
-    label: 'Aus gemeinsamen Stammdaten entstehen Belege, Buchungen und Zahlungen.',
-    steps: ['STAMMDATEN', 'BELEGE', 'BUCHUNG', 'ZAHLUNG'],
-    body:
-      grp(0, [['Debitoren', 40], ['Kreditoren', 92], ['Artikel', 144]].map(([l, y]) => box(36, Number(y), 104, 32) + txt(48, Number(y) + 20, String(l))).join('') + dia(46, 22, 5, undefined, 'f-fillbox') + txt(58, 26, 'EIN SEED', undefined, 'f-soft')) +
-      grp(1, box(190, 62, 104, 32) + txt(202, 82, 'Einkauf') + box(190, 124, 104, 32) + txt(202, 144, 'Verkauf')) +
-      [['M140 108C165 108 165 78 190 78'], ['M140 160C165 160 165 82 190 82'], ['M140 56C165 56 165 140 190 140'], ['M140 160C165 160 165 144 190 144']].map(([d]) => ln(String(d), 1)).join('') +
-      [['M140 108C165 108 165 78 190 78'], ['M140 56C165 56 165 140 190 140']].map(([d]) => tok(String(d), 1)).join('') +
-      grp(2, dia(350, 108, 22, undefined, 'f-fillbox') + txt(350, 150, 'BC-BUCHUNG', undefined, 'f-mid') + box(412, 78, 88, 60) + txt(424, 100, 'Gebucht') + bar(424, 112, 56) + bar(424, 122, 40)) +
-      ln('M294 78C320 78 322 100 332 104M294 140C320 140 322 116 332 112M372 108H412', 2) + tok('M294 78C320 78 322 100 332 104', 2) + tok('M372 108H412', 2) +
-      ln('M456 138V176', 3) + tok('M456 138V176', 3) + grp(3, box(412, 176, 88, 32) + txt(424, 196, 'Zahlung') + tick(488, 192)),
-  },
-  'al-agentura': {
-    accent: ['#6f8a00', '#cbe84f'],
-    label: 'Eine bestehende Projektstruktur wird gelesen, ergänzt und für einen Coding-Agenten vorbereitet.',
-    steps: ['ANALYSIEREN', 'VORSCHAU', 'BESTÄTIGEN', 'AGENT'],
-    body:
-      grp(0, box(36, 30, 262, 214) + txt(52, 56, 'mein-projekt/', undefined, 'f-mono') + txt(52, 78, '├─ app.json', undefined, 'f-mono f-soft') + txt(52, 100, '├─ src/', undefined, 'f-mono f-soft')) +
-      scanY(40, 40, 254, 62, 0) +
-      grp(1, [['├─ docs/', 122], ['├─ AGENTS.md', 144], ['├─ TODO.md', 166], ['└─ GETTING_STARTED.md', 188]].map(([l, y]) => `<rect class="f-new" x="46" y="${Number(y) - 14}" width="242" height="20" rx="2"/>` + txt(52, Number(y), String(l), undefined, 'f-mono')).join('')) +
-      grp(2, box(322, 84, 178, 84) + txt(336, 108, 'Fehlende Dateien', undefined, 'f-mono') + txt(336, 124, 'anlegen?', undefined, 'f-mono') + `<rect class="f-btn" x="336" y="136" width="64" height="22" rx="2"/><text class="f-txt f-btntxt" x="368" y="151" text-anchor="middle">Anlegen</text>`) +
-      grp(3, [122, 144, 166, 188].map((y) => `<rect class="f-fill" x="46" y="${y - 14}" width="242" height="20" rx="2"/>`).join('')) +
-      ln('M290 166C340 166 360 196 392 208', 3) + tok('M290 166C340 166 360 196 392 208', 3) + grp(3, `<circle class="f-box" cx="412" cy="214" r="18"/><circle class="f-dot" cx="412" cy="214" r="5"/>` + txt(412, 250, 'AGENT', undefined, 'f-mid')),
-  },
-  'opos-match': {
-    accent: ['#1d9a58', '#4fe08c'],
-    label: 'Zahlungen und Rechnungen werden gegenübergestellt, zugeordnet und nach Bestätigung ausgeglichen.',
-    steps: ['POSTEN', 'ANALYSE', 'VORSCHLAG', 'AUSGLEICH'],
-    body:
-      txt(36, 26, 'ZAHLUNGEN', 0, 'f-soft') + txt(364, 26, 'RECHNUNGEN', 0, 'f-soft') +
-      grp(0, [['500,00 €', 44], ['400,00 €', 80], ['300,00 €', 116], ['299,74 €', 190]].map(([l, y]) => box(36, Number(y), 120, 28) + txt(48, Number(y) + 18, String(l))).join('') + box(364, 52, 120, 76) + txt(376, 72, 'R-1200') + txt(376, 108, '1.200,00 €', undefined, 'f-acc') + box(364, 190, 120, 28) + txt(376, 208, '299,74 €')) +
-      [[58, 90], [94, 100], [130, 80], [58, 204], [204, 100], [94, 210]].map(([a, b]) => ln(`M156 ${a}C260 ${a} 260 ${b} 364 ${b}`, 1, 'f-faint')).join('') +
-      [[58, 76], [94, 90], [130, 106], [204, 204]].map(([a, b]) => ln(`M156 ${a}C260 ${a} 260 ${b} 364 ${b}`, 2)).join('') +
-      [[58, 76], [94, 90], [130, 106], [204, 204]].map(([a, b]) => tok(`M156 ${a}C260 ${a} 260 ${b} 364 ${b}`, 2)).join('') +
-      grp(2, txt(260, 132, 'SAMMELZAHLUNG', undefined, 'f-mid f-acc') + txt(260, 188, 'EXAKT', undefined, 'f-mid f-acc')) +
-      grp(3, tick(430, 150, undefined) + `<rect class="f-btn" x="196" y="236" width="128" height="26" rx="2"/><text class="f-txt f-btntxt" x="260" y="253" text-anchor="middle">Ausgleichen</text>` + txt(344, 253, 'SIE BESTÄTIGEN', undefined, 'f-soft')),
-  },
-  'stammdaten-import-framework': {
-    accent: ['#0e9a88', '#3ee2c8'],
-    label: 'Eine Datei wird hochgeladen, Spalten werden zugeordnet, ein Probelauf findet Fehler, dann folgt der Import.',
-    steps: ['UPLOAD', 'MAPPING', 'PROBELAUF', 'IMPORT'],
-    body:
-      txt(36, 26, 'CSV', 0, 'f-soft') +
-      grp(0, [['Kunde', 50], ['Ort', 96], ['Telefon', 142]].map(([l, y]) => box(36, Number(y), 110, 28) + txt(48, Number(y) + 18, String(l))).join('')) +
-      grp(1, [['Stadt', 50], ['Name', 96], ['— ignorieren', 142]].map(([l, y], i) => box(212, Number(y), 110, 28, undefined, i === 2 ? 'f-dashed' : '') + txt(224, Number(y) + 18, String(l), undefined, i === 2 ? 'f-soft' : '')).join('')) +
-      ln('M146 64C180 64 180 110 212 110M146 110C180 110 180 64 212 64', 1) + tok('M146 64C180 64 180 110 212 110', 1) + tok('M146 110C180 110 180 64 212 64', 1) +
-      grp(2, box(362, 36, 138, 130) + txt(374, 56, 'PROBELAUF', undefined, 'f-soft') + [76, 100, 124, 148].map((y) => bar(374, y, 70)).join('') + [76, 100, 148].map((y) => tick(480, y + 2, undefined, 'f-ok')).join('') + grp(3, `<path class="f-warnmark" d="M480 120v4M480 128v1"/><rect class="f-warnrow" x="368" y="116" width="126" height="20" rx="2"/>`, 'x')) +
-      scanY(366, 62, 130, 86, 2) +
-      ln('M431 166V204', 3) + tok('M431 166V204', 3) + grp(3, tick(480, 126) + box(362, 204, 138, 52) + txt(374, 224, 'BUSINESS CENTRAL') + bar(374, 236, 90) + bar(374, 246, 60)),
-  },
-
-  // Bestehende Projekte ------------------------------------------------------------------
-  wasserversorger: {
-    accent: ['#1b7fb5', '#55c3f0'],
-    label: 'Vom Messwert über Plausibilitätsprüfung und Tarif zur Abrechnung.',
-    steps: ['MESSWERT', 'PRÜFUNG', 'TARIF', 'ABRECHNUNG'],
-    body:
-      grp(0, `<circle class="f-box" cx="92" cy="118" r="46"/><path class="f-line" d="M92 118L116 92" pathLength="1"/><circle class="f-dot" cx="92" cy="118" r="4"/>` + txt(92, 190, 'ABNAHMESTELLE', undefined, 'f-mid f-soft')) +
-      ln('M138 118H204', 1) + tok('M138 118H204', 1) + grp(1, dia(226, 118, 20, undefined, 'f-fillbox') + tick(226, 118)) +
-      ln('M246 118H292', 2) + tok('M246 118H292', 2) + grp(2, box(292, 66, 92, 104) + [88, 106, 124, 142].map((y, i) => bar(304, y, 68 - i * 12)).join('') + txt(338, 190, 'TARIF', undefined, 'f-mid f-soft')) +
-      ln('M384 118H414', 3) + tok('M384 118H414', 3) + grp(3, box(414, 76, 84, 84) + bar(426, 94, 56) + bar(426, 110, 40) + txt(456, 148, '€', undefined, 'f-acc f-mid') + box(422, 192, 68, 26) + txt(456, 210, 'FIBU', undefined, 'f-mid')) + ln('M456 160V192', 3),
-  },
-  'crm-business-central-automation': {
-    accent: ['#5b4bd1', '#a99dff'],
-    label: 'Daten laufen zwischen CRM und Business Central in beide Richtungen.',
-    steps: ['ÄNDERUNG', 'MAPPING', 'ÜBERGABE', 'ABGLEICH'],
-    body:
-      grp(0, box(36, 92, 112, 100) + txt(48, 114, 'CRM', undefined, 'f-acc') + bar(48, 128, 72) + bar(48, 144, 56) + bar(48, 160, 64) + box(372, 92, 112, 100) + txt(384, 114, 'BUSINESS CENTRAL', undefined, 'f-acc f-small') + bar(384, 128, 72) + bar(384, 144, 56) + bar(384, 160, 64)) +
-      grp(1, dia(260, 142, 22, undefined, 'f-fillbox') + txt(260, 190, 'MAPPING', undefined, 'f-mid f-soft')) +
-      ln('M148 118C200 70 320 70 372 118', 2) + tok('M148 118C200 70 320 70 372 118', 2) +
-      ln('M372 166C320 214 200 214 148 166', 3) + tok('M372 166C320 214 200 214 148 166', 3) + grp(3, tick(260, 142)),
-  },
-  'business-central-prozesse': {
-    accent: ['#c2600a', '#ffa347'],
-    label: 'Ein Verkaufsvorgang läuft über Beleg und Buchung bis zum Versand.',
-    steps: ['AUFTRAG', 'BELEG', 'BUCHUNG', 'VERSAND'],
-    body:
-      doc(36, 66, 100, 136, 0) + txt(86, 224, 'AUFTRAG', 0, 'f-mid f-soft') +
-      ln('M136 134H210', 1) + tok('M136 134H210', 1) + txt(173, 122, 'BELEG', 1, 'f-mid f-acc') +
-      doc(210, 66, 100, 136, 2) + grp(2, tick(260, 190) + txt(260, 224, 'BUCHUNG', undefined, 'f-mid f-soft')) +
-      ln('M310 134H384', 3) + tok('M310 134H384', 3) + doc(384, 66, 100, 136, 3) + txt(434, 224, 'VERSAND', 3, 'f-mid f-soft'),
-  },
-  'zeiterfassung-business-central': {
-    accent: ['#0e8a7d', '#4fd8c4'],
-    label: 'Arbeitszeiten werden erfasst, geprüft, Projekten zugeordnet und ausgewertet.',
-    steps: ['ERFASSEN', 'PRÜFEN', 'ZUORDNEN', 'AUSWERTEN'],
-    body:
-      grp(0, [['08:00', 52], ['10:30', 96], ['13:00', 140]].map(([l, y]) => box(36, Number(y), 200, 32) + txt(48, Number(y) + 20, String(l), undefined, 'f-soft')).join('')) +
-      grow(100, 62, 80, 12, 0) + grow(100, 106, 110, 12, 0) + grow(100, 150, 60, 12, 0) +
-      grp(1, [68, 112, 156].map((y) => tick(222, y)).join('')) +
-      grp(2, box(336, 52, 164, 32) + txt(348, 72, 'Projekt A') + box(336, 96, 164, 32) + txt(348, 116, 'Projekt B')) + ln('M236 68C290 68 290 68 336 68M236 112C290 112 290 112 336 112', 2) + tok('M236 68H336', 2) + tok('M236 112H336', 2) +
-      [['336', 190, 44], ['376', 160, 74], ['416', 140, 94], ['456', 174, 60]].map(([x, y, h]) => growV(Number(x), Number(y) - 2, 28, Number(h), 3)).join('') + txt(336, 252, 'AUSWERTUNG', 3, 'f-soft'),
-  },
-  datenmigration: {
-    accent: ['#3d6fd8', '#86a8ff'],
-    label: 'Daten aus mehreren Quellen werden zugeordnet, geprüft und strukturiert übernommen.',
-    steps: ['QUELLEN', 'MAPPING', 'VALIDIERUNG', 'ÜBERNAHME'],
-    body:
-      grp(0, [44, 100, 156].map((y, i) => box(36, y, 92, 44) + bar(48, y + 14, 60) + bar(48, y + 26, i === 1 ? 40 : 52)).join('') + txt(82, 224, 'QUELLEN', undefined, 'f-mid f-soft')) +
-      [66, 122, 178].map((y) => ln(`M128 ${y}C180 ${y} 190 122 232 122`, 1)).join('') + [66, 178].map((y) => tok(`M128 ${y}C180 ${y} 190 122 232 122`, 1)).join('') +
-      grp(1, dia(258, 122, 26, undefined, 'f-fillbox')) + grp(2, tick(258, 122)) +
-      ln('M284 122H362', 2) + tok('M284 122H362', 2) +
-      grp(2, box(362, 52, 128, 140) + [72, 92, 112, 132, 152, 172].map((y) => bar(374, y, y % 40 ? 90 : 64)).join('')) + scanY(366, 58, 120, 120, 2) +
-      [72, 92, 112, 132, 152, 172].map((y) => grow(372, y - 1, 104, 7, 3)).join(''),
-  },
-  'commerce-crm-platform': {
-    accent: ['#b0398a', '#f08bd0'],
-    label: 'Mehrere Shops, Produkte und CRM sind über eine gemeinsame API verbunden.',
-    steps: ['SHOPS', 'PRODUKTE', 'CRM', 'API'],
-    body:
-      grp(0, box(36, 40, 110, 40) + txt(48, 64, 'Shop A') + box(374, 40, 110, 40) + txt(386, 64, 'Shop B') + box(204, 110, 112, 60) + txt(260, 146, 'API', undefined, 'f-mid f-acc')) +
-      ln('M146 60C190 60 200 120 204 130M374 60C330 60 320 120 316 130', 0) +
-      grp(1, box(36, 196, 110, 40) + txt(48, 220, 'Produkte')) + ln('M146 216C190 216 200 160 224 170', 1) +
-      grp(2, box(374, 196, 110, 40) + txt(386, 220, 'CRM')) + ln('M374 216C330 216 320 160 296 170', 2) +
-      tok('M146 60C190 60 200 120 204 130', 3) + tok('M374 60C330 60 320 120 316 130', 3) + tok('M146 216C190 216 200 160 224 170', 3) + tok('M374 216C330 216 320 160 296 170', 3),
-  },
-  'api-testautomatisierung': {
-    accent: ['#3b8f2a', '#86e063'],
-    label: 'Ein Request durchläuft mehrere Prüfungen, das Ergebnis fließt in die Regression.',
-    steps: ['REQUEST', 'PRÜFEN', 'ERGEBNIS', 'REGRESSION'],
-    body:
-      grp(0, box(36, 100, 110, 44) + txt(48, 127, 'REQUEST')) + ln('M146 122H206', 0) + tok('M146 122H206', 0) +
-      grp(1, box(206, 40, 150, 180) + [['Status', 74], ['Schema', 118], ['Daten', 162], ['Zeit', 200]].slice(0, 3).map(([l, y]) => txt(222, Number(y) + 4, String(l), undefined, 'f-soft') + `<rect class="f-fill" x="282" y="${Number(y) - 4}" width="40" height="10" rx="1"/>`).join('')) +
-      grp(1, tick(338, 74)) + grp(2, tick(338, 118) + tick(338, 162)) + scanY(212, 50, 138, 150, 1) +
-      ln('M356 122H408', 2) + tok('M356 122H408', 2) + grp(2, box(408, 100, 80, 44) + txt(448, 127, 'OK', undefined, 'f-mid f-acc')) +
-      ln('M448 144V196H281', 3, 'f-dashed') + tok('M448 144V196H281', 3),
-  },
-}
-
-export function flowMeta(id: string): FlowMeta | undefined {
-  const scene = scenes[id]
-  return scene ? { accent: scene.accent, steps: scene.steps, label: scene.label } : undefined
-}
-
-export function hasFlow(id: string): boolean {
-  return id in scenes
-}
-
-/** Liefert die Szene als SVG. `hidden` blendet sie für Bühnen mit mehreren Szenen aus. */
-export function flowScene(id: string, extraClass = ''): string {
-  const scene = scenes[id]
-  if (!scene) return ''
-  const [light, dark] = scene.accent
-  return `<svg class="bfm ${extraClass}" viewBox="0 0 520 320" role="img" aria-label="${scene.label}" style="--flow-l:${light};--flow-d:${dark}" data-flow="${id}">
-    <g class="f-anim bfm-all" style="animation-name:bfm-all">${scene.body}${rail(scene.steps)}</g>
-  </svg>`
-}
-
-/** Startet/pausiert Szenen nur im sichtbaren Bereich und respektiert reduzierte Bewegung. */
-let flowObserver: IntersectionObserver | undefined
-export function wireFlows(root: ParentNode = document): void {
-  injectFlowStyles()
-  const svgs = root.querySelectorAll<SVGElement>('svg.bfm')
-  const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches
-  flowObserver?.disconnect()
-  if (reduce) return
-  if (!('IntersectionObserver' in window)) {
-    svgs.forEach((svg) => svg.classList.add('is-live'))
+export function wireFlows(root: ParentNode): void {
+  const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches
+  observer?.disconnect()
+  live.clear()
+  const svgs = Array.from(root.querySelectorAll<Live>('svg.bfm'))
+  if (reduced || !('IntersectionObserver' in window)) {
+    svgs.forEach((s) => { s.pauseAnimations(); try { s.setCurrentTime(REST) } catch { /* ignore */ } })
+    root.querySelectorAll<HTMLElement>('[data-flow-host]').forEach((h) => { h.dataset.step = 'all' })
     return
   }
-  flowObserver = new IntersectionObserver((entries) => {
-    entries.forEach((entry) => entry.target.classList.toggle('is-live', entry.isIntersecting))
-  }, { rootMargin: '80px' })
-  svgs.forEach((svg) => flowObserver?.observe(svg))
+  svgs.forEach((s) => { s.pauseAnimations(); s.__live = false })
+  observer = new IntersectionObserver((entries) => entries.forEach((e) => setLive(e.target as Live, e.isIntersecting)), { rootMargin: '80px 0px', threshold: 0.05 })
+  svgs.forEach((s) => observer!.observe(s))
 }

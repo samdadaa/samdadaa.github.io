@@ -222,38 +222,16 @@ export const experience = [
   },
 ]
 
-export const localToolLogos: Record<string, string> = {
-  microsoft: '/assets/business-central-logo-2026.webp',
-  dynamics365: '/assets/msdynamics365crm.svg',
-  csharp: '/assets/Logo_C_sharp.svg.webp',
-  dotnet: '/assets/net-logo-2.png',
-  azuredevops: '/assets/azuredevops.webp',
-  visualstudiocode: '/assets/Visual_Studio_Code_1.35_icon.svg.webp',
-  visualstudio: '/assets/Visual_Studio_Icon_2022.svg.webp',
-  openai: '/assets/ChatGPT-Logo.svg.webp',
-  anthropic: '/assets/Claude_AI_symbol.svg.webp',
-}
-
-export const brandTools = [
-  { name: 'Business Central', icon: 'microsoft', fallback: 'BC' },
-  { name: 'Dynamics 365', icon: 'dynamics365', fallback: 'D365' },
-  { name: 'C#', icon: 'csharp', fallback: 'C#' },
-  { name: '.NET', icon: 'dotnet', fallback: '.NET' },
-  { name: 'TypeScript', icon: 'typescript', fallback: 'TS' },
-  { name: 'JavaScript', icon: 'javascript', fallback: 'JS' },
-  { name: 'React', icon: 'react', fallback: 'R' },
-  { name: 'NestJS', icon: 'nestjs', fallback: 'N' },
-  { name: 'PostgreSQL', icon: 'postgresql', fallback: 'PG' },
-  { name: 'MySQL', icon: 'mysql', fallback: 'SQL' },
-  { name: 'Prisma', icon: 'prisma', fallback: 'P' },
-  { name: 'Docker', icon: 'docker', fallback: 'D' },
-  { name: 'Git', icon: 'git', fallback: 'G' },
-  { name: 'GitHub', icon: 'github', fallback: 'GH' },
-  { name: 'Azure DevOps', icon: 'azuredevops', fallback: 'ADO' },
-  { name: 'Postman', icon: 'postman', fallback: 'PM' },
-  { name: 'VS Code', icon: 'visualstudiocode', fallback: 'VSC' },
-  { name: 'Visual Studio', icon: 'visualstudio', fallback: 'VS' },
-  { name: 'OpenAI / GPT', icon: 'openai', fallback: 'AI' },
-  { name: 'Claude', icon: 'anthropic', fallback: 'CL' },
-  { name: 'Gemini', icon: 'googlegemini', fallback: 'GM' },
+/** Gruppierung der weiteren Projekte für die Übersicht. */
+export const projectGroups: Array<{ title: string; text: string; slugs: string[] }> = [
+  {
+    title: 'Business Central im Berufsalltag',
+    text: 'Lösungen und Integrationen aus meiner Arbeit als Dynamics-365-Entwickler. Kundendaten und Quelltexte bleiben bewusst außen vor.',
+    slugs: ['wasserversorger', 'crm-business-central-automation', 'business-central-prozesse', 'zeiterfassung-business-central', 'datenmigration', 'api-testautomatisierung'],
+  },
+  {
+    title: 'Eigene Produkte außerhalb von Business Central',
+    text: 'SaaS-Plattformen, die ich privat und eigenständig entwickle.',
+    slugs: ['floday-dayra', 'commerce-crm-platform'],
+  },
 ]

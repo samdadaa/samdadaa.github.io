@@ -1,19 +1,24 @@
-# Samer Dadah — Portfolio v2
+# Samer Dadah — Portfolio
 
-Komplett neu aufgebaute Bewerbungs- und Portfolio-Webseite als schlankes TypeScript-Projekt ohne Bootstrap und ohne Frontend-Framework.
+Persönliche Entwicklermarke und Produktportfolio: **Business Central. Business Processes. Thoughtful Software.**
+TypeScript, SVG und CSS ohne Framework und ohne externe Abhängigkeiten zur Laufzeit.
 
-## Was enthalten ist
+## Was die Seite enthält
 
-- echte Unterseiten: `/`, `/projects`, `/expertise`, `/about`, `/contact`
-- eigene Detailseiten für alle Projekte
-- Dark / Light Mode mit gespeichertem Nutzerwunsch
-- responsive Navigation und mobile Darstellung
-- animierter Hero, Scroll-Reveals, Tech-Visuals und reduzierte Bewegung bei `prefers-reduced-motion`
-- filterbare Projektübersicht ohne Collapse-/Aufklapp-UI
-- Tool- und Plattformübersicht mit Brand-Icons und Text-Fallbacks
-- Lebenslauf als Download
-- Kontaktformular, das einen vorbefüllten E-Mail-Entwurf öffnet, plus Copy-to-Clipboard
-- GitHub-Actions-Deployment für GitHub Pages
+- `/` Startseite mit Prozessband und interaktiver Produktbühne (Animation je Produkt)
+- `/business-central` und `/business-central/<produkt>`: Lesewerk, Projektwerk, WorkHub, BC Scenario Factory, AL Agentura, OPOS Match, Stammdaten Import Framework – jeweils mit Logo, Slogan, Problem, Lösung, Mehrwert, Prozessanimation und Screenshots
+- `/projects` und `/projects/<slug>`: weitere Projekte (Berufsalltag, eigene SaaS-Produkte)
+- `/expertise`, `/about`, `/contact`
+- Hell-/Dunkelmodus (System-Voreinstellung, speicherbar, Screenshots mit Dunkelvariante wo vorhanden)
+
+## Redesign (Dezember 2026)
+
+- **Design:** offene Abschnitte, Haarlinien statt Karten, Fluent-nahe Neutraltöne mit Business-Central-Teal, Systemschriften plus Serif-Akzent.
+- **Business Flow Motion** (`src/flow.ts`): gemeinsame Animationssprache – ein Raster, eine Prozessschiene mit vier Schritten, gezeichnete Linien, Datenpunkte mit konstanter Geschwindigkeit, Quadrate für Objekte, Rauten für Prüfungen, eine Akzentfarbe je Produkt. 14 Szenen (7 Produkte, 7 weitere Projekte). Szenen laufen nur im sichtbaren Bereich; mit `prefers-reduced-motion` zeigen sie ihren fertigen Endzustand.
+- **Inhalte:** Produktdaten in `src/products.ts` (aus den Produkt-READMEs, ohne technische Interna und ohne Leistungsversprechen); Projekte in `src/content.ts`.
+- **SEO:** je Route eigene statische HTML-Datei mit Titel, Beschreibung, Canonical und Open Graph; `sitemap.xml`, `robots.txt`, JSON-LD (Person).
+- **Medien:** Logos und Screenshots liegen optimiert unter `public/assets/products/`. Aufgenommen wurden nur Aufnahmen mit synthetischen Daten. Das Projektwerk-Logo ist ein eigens gezeichnetes SVG-Platzhalter (im Quellprojekt existiert keine Logodatei). Für AL Agentura gibt es keine Screenshots, da die vorhandenen lokale Pfade zeigen.
+- Entfernt: externes Icon-CDN, Kartenraster, Projektfilter, alte Projekt-Illustrationen (`project-motion.ts`).
 
 ## Technik
 
@@ -47,7 +52,8 @@ Die zentralen Projektdaten, Skill-Gruppen, Berufserfahrung und Links liegen in:
 
 - `src/content.ts`
 - `src/main.ts` für Seitenaufbau und Interaktionen
-- `src/styles.css` für das komplette Design
+- `src/styles.css` für das Design, `src/dayra.css` für die FloDay/Dayra-Animation
+- `src/products.ts` und `src/flow.ts` für Produkte und Animationen
 
 Profilbild und PDF liegen unter `public/`.
 

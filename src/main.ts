@@ -1,11 +1,13 @@
-import { dayraPreview, dayraShowcase } from './dayra.js'
-import { projectPreview, projectShowcase } from './project-motion.js'
-import { brandTools, experience, localToolLogos, profile, projects, skillGroups, type Project, type ProjectCategory } from './content.js'
+import { dayraShowcase } from './dayra.js'
+import { flowMeta, flowScene, hasFlow, wireFlows } from './flow.js'
+import { experience, profile, projectGroups, projects, skillGroups, type Project } from './content.js'
+import { productBySlug, products, type Product, type Shot } from './products.js'
 
 const appRoot = document.querySelector<HTMLDivElement>('#app') as HTMLDivElement
 if (!appRoot) throw new Error('App root not found')
 
-const categories: Array<'Alle' | ProjectCategory> = ['Alle', 'Business Solutions', 'Automation', 'Private Product', 'Quality & Data']
+const SITE = 'https://samdadaa.github.io'
+const DEFAULT_DESCRIPTION = 'Samer Dadah – Dynamics-365-Entwickler in Köln. Business Central, Geschäftsprozesse und eigenständige Softwareprodukte: Lesewerk, Projektwerk, WorkHub, BC Scenario Factory, AL Agentura, OPOS Match und Stammdaten Import Framework.'
 
 function escapeHtml(value: string): string {
   return value.replace(/[&<>'"]/g, (char) => ({
@@ -13,312 +15,495 @@ function escapeHtml(value: string): string {
   }[char] ?? char))
 }
 
-function icon(name: string, size = 20): string {
-  const icons: Record<string, string> = {
-    arrow: '<path d="M5 12h14M13 6l6 6-6 6"/>',
-    external: '<path d="M15 3h6v6M10 14 21 3M18 13v7a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h7"/>',
-    sun: '<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.42 1.42M17.66 17.66l1.41 1.41M2 12h2M20 12h2M4.93 19.07l1.42-1.42M17.66 6.34l1.41-1.41"/>',
-    moon: '<path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79Z"/>',
-    menu: '<path d="M4 6h16M4 12h16M4 18h16"/>',
-    close: '<path d="m6 6 12 12M18 6 6 18"/>',
-    mail: '<rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3 7 9 6 9-6"/>',
-    copy: '<rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/>',
-    download: '<path d="M12 3v12M7 10l5 5 5-5"/><path d="M5 21h14"/>',
-    github: '<path d="M15 22v-4a4.8 4.8 0 0 0-1-3.5c3.28-.36 6.72-1.61 6.72-7.25A5.65 5.65 0 0 0 19.22 3.3 5.27 5.27 0 0 0 19.08.3S17.9-.08 15 1.8a13.38 13.38 0 0 0-6 0C6.1-.08 4.92.3 4.92.3a5.27 5.27 0 0 0-.14 3A5.65 5.65 0 0 0 3.28 7.3c0 5.63 3.44 6.88 6.72 7.25A4.8 4.8 0 0 0 9 18v4"/><path d="M9 18c-4.51 2-5-2-7-2"/>',
-    linkedin: '<path d="M16 8a6 6 0 0 1 6 6v7h-4v-7a2 2 0 0 0-4 0v7h-4v-7a6 6 0 0 1 6-6Z"/><rect x="2" y="9" width="4" height="12"/><circle cx="4" cy="4" r="2"/>',
-    code: '<path d="m8 9-4 3 4 3M16 9l4 3-4 3M14 5l-4 14"/>',
-    layers: '<path d="m12 2 9 5-9 5-9-5 9-5Z"/><path d="m3 12 9 5 9-5M3 17l9 5 9-5"/>',
-    database: '<ellipse cx="12" cy="5" rx="9" ry="3"/><path d="M3 5v14c0 1.7 4 3 9 3s9-1.3 9-3V5M3 12c0 1.7 4 3 9 3s9-1.3 9-3"/>',
-    spark: '<path d="m12 3-1.8 4.7L6 9.5l4.2 1.8L12 16l1.8-4.7L18 9.5l-4.2-1.8L12 3Z"/><path d="m5 15-.8 2.2L2 18l2.2.8L5 21l.8-2.2L8 18l-2.2-.8L5 15Z"/>',
-    shield: '<path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10Z"/><path d="m9 12 2 2 4-4"/>',
-    briefcase: '<rect x="3" y="7" width="18" height="13" rx="2"/><path d="M8 7V5a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2M3 12h18"/>',
-    map: '<path d="m3 6 6-3 6 3 6-3v15l-6 3-6-3-6 3V6Z"/><path d="M9 3v15M15 6v15"/>',
-    check: '<path d="m5 12 4 4L19 6"/>',
-  }
-  return `<svg width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${icons[name] ?? icons.code}</svg>`
+const ICONS: Record<string, string> = {
+  arrow: '<path d="M4 12h15M13 6l6 6-6 6"/>',
+  external: '<path d="M15 3h6v6M10 14 21 3M18 13v7a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h7"/>',
+  sun: '<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.42 1.42M17.66 17.66l1.41 1.41M2 12h2M20 12h2M4.93 19.07l1.42-1.42M17.66 6.34l1.41-1.41"/>',
+  moon: '<path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79Z"/>',
+  menu: '<path d="M4 7h16M4 12h16M4 17h16"/>',
+  close: '<path d="m6 6 12 12M18 6 6 18"/>',
+  mail: '<rect x="3" y="5" width="18" height="14" rx="1"/><path d="m3 7 9 6 9-6"/>',
+  copy: '<rect x="9" y="9" width="12" height="12" rx="1"/><path d="M5 15H4a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1h10a1 1 0 0 1 1 1v1"/>',
+  download: '<path d="M12 3v12M7 10l5 5 5-5M5 21h14"/>',
+  github: '<path d="M15 22v-4a4.8 4.8 0 0 0-1-3.5c3.28-.36 6.72-1.61 6.72-7.25A5.65 5.65 0 0 0 19.22 3.3 5.27 5.27 0 0 0 19.08.3S17.9-.08 15 1.8a13.38 13.38 0 0 0-6 0C6.1-.08 4.92.3 4.92.3a5.27 5.27 0 0 0-.14 3A5.65 5.65 0 0 0 3.28 7.3c0 5.63 3.44 6.88 6.72 7.25A4.8 4.8 0 0 0 9 18v4"/><path d="M9 18c-4.51 2-5-2-7-2"/>',
+  linkedin: '<path d="M16 8a6 6 0 0 1 6 6v7h-4v-7a2 2 0 0 0-4 0v7h-4v-7a6 6 0 0 1 6-6Z"/><rect x="2" y="9" width="4" height="12"/><circle cx="4" cy="4" r="2"/>',
 }
 
-function brandIcon(slug: string, fallback: string, name: string): string {
-  return `<span class="brand-mark" title="${escapeHtml(name)}">
-    <img loading="lazy" src="${localToolLogos[slug] ?? `https://cdn.simpleicons.org/${encodeURIComponent(slug)}`}" alt="" data-brand-image />
-    <span class="brand-fallback">${escapeHtml(fallback)}</span>
-  </span>`
+function icon(name: string, size = 18): string {
+  return `<svg width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="square" stroke-linejoin="miter" aria-hidden="true">${ICONS[name] ?? ''}</svg>`
+}
+
+function pad(n: number): string {
+  return String(n).padStart(2, '0')
+}
+
+// ---- Gemeinsame Bausteine ----------------------------------------------------------------
+
+function logoPlate(product: Product, size: 'sm' | 'md' | 'lg' = 'md'): string {
+  return `<span class="plate plate-${size}${product.logoPlate === 'dark' ? ' plate-dark' : ''}"><img src="${product.logo}" alt="" width="96" height="96" loading="lazy" decoding="async" /></span>`
+}
+
+function shotFigure(shot: Shot, opts: { eager?: boolean; caption?: boolean } = {}): string {
+  const loading = opts.eager ? 'eager' : 'lazy'
+  const img = (src: string, cls: string) =>
+    `<img class="${cls}" src="${src}" alt="${escapeHtml(shot.alt)}" width="${shot.w}" height="${shot.h}" loading="${loading}" decoding="async" />`
+  const images = shot.srcDark ? img(shot.src, 'only-light') + img(shot.srcDark, 'only-dark') : img(shot.src, '')
+  return `<figure class="shot"><div class="shot-frame">${images}</div>${opts.caption === false ? '' : `<figcaption>${escapeHtml(shot.caption)}</figcaption>`}</figure>`
+}
+
+function productAccent(slug: string): string {
+  const meta = flowMeta(slug)
+  return meta ? `--flow-l:${meta.accent[0]};--flow-d:${meta.accent[1]}` : ''
+}
+
+function sectionHead(kicker: string, title: string, lead = ''): string {
+  return `<header class="sec-head reveal"><p class="kicker">${escapeHtml(kicker)}</p><h2>${title}</h2>${lead ? `<p class="sec-lead">${escapeHtml(lead)}</p>` : ''}</header>`
 }
 
 function navLink(path: string, label: string): string {
-  const current = window.location.pathname
-  const active = path === '/' ? current === '/' : current.startsWith(path)
-  return `<a class="nav-link${active ? ' active' : ''}" href="${path}" data-link>${label}</a>`
+  const current = window.location.pathname.replace(/\/+$/, '') || '/'
+  const active = path === '/' ? current === '/' : current === path || current.startsWith(path + '/')
+  return `<a class="nav-link${active ? ' active' : ''}" href="${path}" data-link${active ? ' aria-current="page"' : ''}>${label}</a>`
 }
+
+const NAV: Array<[string, string]> = [
+  ['/business-central', 'Business Central'],
+  ['/projects', 'Weitere Projekte'],
+  ['/expertise', 'Expertise'],
+  ['/about', 'Über mich'],
+]
 
 function layout(content: string): string {
+  const links = NAV.map(([path, label]) => navLink(path, label)).join('')
   return `
-    <div class="site-shell">
-      <div class="ambient ambient-a"></div><div class="ambient ambient-b"></div>
-      <header class="site-header" id="top">
-        <div class="nav-wrap container-wide">
-          <a class="brand" href="/" data-link aria-label="Samer Dadah – Startseite">
-            <span class="brand-copy"><strong>Samer Dadah</strong><small>Software Developer</small></span>
-          </a>
-          <nav class="desktop-nav" aria-label="Hauptnavigation">
-            ${navLink('/', 'Home')}
-            ${navLink('/projects', 'Projekte')}
-            ${navLink('/expertise', 'Expertise')}
-            ${navLink('/about', 'Über mich')}
-            ${navLink('/contact', 'Kontakt')}
-          </nav>
-          <div class="nav-actions">
-            <button class="icon-button" type="button" id="theme-toggle" aria-label="Darstellung wechseln">${icon('moon')}</button>
-            <a class="button button-compact" href="/contact" data-link>Kontakt ${icon('arrow', 17)}</a>
-            <button class="icon-button mobile-menu-button" type="button" id="mobile-menu-button" aria-label="Menü öffnen">${icon('menu')}</button>
-          </div>
+    <a class="skip-link" href="#main">Zum Inhalt springen</a>
+    <header class="site-header">
+      <div class="wrap nav-wrap">
+        <a class="brand" href="/" data-link aria-label="Samer Dadah – Startseite"><span class="brand-mark" aria-hidden="true"></span><span class="brand-name">Samer Dadah</span></a>
+        <nav class="desktop-nav" aria-label="Hauptnavigation">${links}</nav>
+        <div class="nav-actions">
+          <button class="icon-button" type="button" id="theme-toggle" aria-label="Darstellung wechseln"></button>
+          <a class="nav-contact" href="/contact" data-link>Kontakt</a>
+          <button class="icon-button mobile-menu-button" type="button" id="mobile-menu-button" aria-label="Menü öffnen" aria-expanded="false" aria-controls="mobile-nav">${icon('menu', 22)}</button>
         </div>
-        <div class="mobile-nav" id="mobile-nav" hidden>
-          ${navLink('/', 'Home')}${navLink('/projects', 'Projekte')}${navLink('/expertise', 'Expertise')}${navLink('/about', 'Über mich')}${navLink('/contact', 'Kontakt')}
-        </div>
-      </header>
-      <main>${content}</main>
-      <footer class="site-footer">
-        <div class="container-wide footer-grid">
-          <div><a class="brand footer-brand" href="/" data-link><span class="brand-copy"><strong>Samer Dadah</strong><small>Softwareentwicklung · Dynamics 365 · SaaS</small></span></a></div>
-          <p>Technik, die Geschäftsprozesse verständlicher macht – von Business Central bis zur eigenen SaaS-Plattform.</p>
-          <div class="footer-links"><a href="${profile.github}" target="_blank" rel="noreferrer">GitHub</a><a href="${profile.linkedin}" target="_blank" rel="noreferrer">LinkedIn</a><a href="mailto:${profile.email}">E-Mail</a></div>
-        </div>
-        <div class="container-wide footer-bottom"><span>© ${new Date().getFullYear()} Samer Dadah</span><span>TypeScript · Custom CSS</span></div>
-      </footer>
-      <div class="toast" id="toast" role="status" aria-live="polite"></div>
-    </div>`
+      </div>
+      <nav class="mobile-nav" id="mobile-nav" aria-label="Mobile Navigation" hidden><div class="wrap">${links}${navLink('/contact', 'Kontakt')}</div></nav>
+    </header>
+    <main id="main" tabindex="-1">${content}</main>
+    <footer class="site-footer">
+      <div class="wrap footer-grid">
+        <div><strong class="footer-name">Samer Dadah</strong><p class="footer-motto">Business Central. Business Processes. Thoughtful Software.</p></div>
+        <div class="footer-links"><a href="/business-central" data-link>Business Central</a><a href="/projects" data-link>Weitere Projekte</a><a href="/contact" data-link>Kontakt</a></div>
+        <div class="footer-links"><a href="${profile.github}" target="_blank" rel="noreferrer">GitHub</a><a href="${profile.linkedin}" target="_blank" rel="noreferrer">LinkedIn</a><a href="mailto:${profile.email}">E-Mail</a></div>
+      </div>
+      <div class="wrap footer-bottom"><span>© ${new Date().getFullYear()} Samer Dadah</span><span>Köln · TypeScript, SVG und CSS ohne Framework</span></div>
+    </footer>
+    <div class="toast" id="toast" role="status" aria-live="polite"></div>`
 }
 
-function sectionHead(eyebrow: string, title: string, text: string): string {
-  return `<div class="section-head reveal"><span class="eyebrow">${escapeHtml(eyebrow)}</span><h2>${title}</h2><p>${escapeHtml(text)}</p></div>`
+function contactBand(): string {
+  return `<section class="band wrap reveal"><div class="band-copy"><p class="kicker">Kontakt</p><h2>Ein Prozess, der klemmt?<br>Reden wir darüber.</h2></div><div class="band-actions"><a class="btn" href="/contact" data-link>Kontakt aufnehmen ${icon('arrow')}</a><a class="link" href="mailto:${profile.email}">${profile.email}</a></div></section>`
 }
 
-function projectCard(project: Project): string {
-  return `<article class="project-card reveal" data-project-category="${project.category}">
-    <div class="project-card-top"><span class="category-pill">${project.category}</span><span class="project-index">0${projects.indexOf(project) + 1}</span></div>
-    ${project.slug === 'floday-dayra' ? dayraPreview() : projectPreview(project)}
-    <div><p class="project-kicker">${escapeHtml(project.kicker)}</p><h3${project.logo ? ' class="project-branded-title"' : ''}>${project.logo ? `<img class="project-brand-logo" src="${escapeHtml(project.logo)}" alt="FloDay-Logo" width="40" height="40" />` : ''}${escapeHtml(project.title)}</h3><p>${escapeHtml(project.summary)}</p></div>
-    <div class="tag-row">${project.technologies.slice(0, 5).map((t) => `<span>${escapeHtml(t)}</span>`).join('')}</div>
-    <div class="project-card-links"><a class="text-link" href="/projects/${project.slug}" data-link>Case ansehen ${icon('arrow', 17)}</a>${project.website ? `<a class="text-link" href="${escapeHtml(project.website)}" target="_blank" rel="noopener noreferrer">floday.de ${icon('external', 16)}</a>` : ''}</div>
+// ---- Startseite ---------------------------------------------------------------------------
+
+function flowBand(): string {
+  return `<nav class="flowband" aria-label="Meine Business-Central-Produkte"><span class="flowband-line" aria-hidden="true"></span><ol>${products
+    .map((p, i) => `<li style="${productAccent(p.slug)}"><a href="/business-central/${p.slug}" data-link>${logoPlate(p, 'sm')}<span class="fb-n">${pad(i + 1)}</span><span class="fb-name">${escapeHtml(p.name)}</span></a></li>`)
+    .join('')}</ol></nav>`
+}
+
+function stage(): string {
+  const items = products
+    .map((p, i) => `<li class="stage-item${i === 0 ? ' is-active' : ''}" style="${productAccent(p.slug)}">
+      <button class="stage-btn" type="button" id="st-${p.slug}" aria-expanded="${i === 0}" aria-controls="sp-${p.slug}" data-stage="${p.slug}">
+        <span class="stage-n">${pad(i + 1)}</span>
+        <span class="stage-title"><strong>${escapeHtml(p.name)}</strong><em>${escapeHtml(p.slogan)}</em></span>
+      </button>
+      <div class="stage-panel" id="sp-${p.slug}" role="region" aria-labelledby="st-${p.slug}">
+        ${flowScene(p.slug)}
+        <p class="stage-text">${escapeHtml(p.teaser)}</p>
+        <a class="link" href="/business-central/${p.slug}" data-link>${escapeHtml(p.name)} ansehen ${icon('arrow')}</a>
+      </div>
+    </li>`)
+    .join('')
+  return `<ol class="stage" data-stage-root>${items}</ol>`
+}
+
+const SIGNATURES: Array<[string, string]> = [
+  ['lesewerk', 'bucht nie automatisch – das Ergebnis ist ein Einkaufsbeleg zur Prüfung.'],
+  ['opos-match', 'trennt Vorauswahl und Buchung und prüft vor jedem Ausgleich erneut.'],
+  ['workhub', 'liest nur. Kein Standardbeleg wird verändert, nichts wird gebucht.'],
+  ['stammdaten-import-framework', 'zeigt Fehler im Probelauf, bevor ein einziger Datensatz geschrieben wird.'],
+  ['bc-scenario-factory', 'verlangt eine ausdrückliche Freigabe für Generierung und Buchung – und läuft nur in der Sandbox.'],
+  ['al-agentura', 'zeigt erst die Vorschau und legt nur nach Bestätigung an, was fehlt.'],
+]
+
+function homePage(): string {
+  const work = projectGroups[0]
+  const workProjects = (work?.slugs ?? []).map((s) => projects.find((p) => p.slug === s)).filter((p): p is Project => Boolean(p))
+  return layout(`
+    <section class="hero wrap">
+      <div class="hero-grid">
+        <div class="hero-copy">
+          <p class="kicker">Samer Dadah · Dynamics-365-Entwickler · Köln</p>
+          <h1><span>Business Central.</span><span>Business Processes.</span><span class="hl">Thoughtful Software.</span></h1>
+          <p class="hero-lead">Ich verstehe, wie Geschäftsprozesse in Unternehmen laufen, erkenne, wo sie hakeln, und entwickle daraus eigenständige Software für Microsoft Dynamics 365 Business Central.</p>
+          <div class="hero-actions"><a class="btn" href="/business-central" data-link>Sieben Produkte ansehen ${icon('arrow')}</a><a class="link" href="${profile.resume}" target="_blank" rel="noopener">Lebenslauf als PDF ${icon('download')}</a></div>
+        </div>
+        <figure class="hero-portrait"><img src="/assets/samer-dadah.jpg" alt="Porträt von Samer Dadah" width="314" height="314" fetchpriority="high" /><figcaption>Seit 09/2024 Dynamics 365 Developer bei 360 Consulting.</figcaption></figure>
+      </div>
+      ${flowBand()}
+    </section>
+
+    <section class="section wrap">
+      ${sectionHead('Business Central', 'Sieben Produkte. Jedes beginnt mit einem Problem aus dem Büroalltag.', 'Wählen Sie ein Produkt: Die Animation zeigt, wie sein Prozess abläuft.')}
+      ${stage()}
+      <p class="after-stage reveal"><a class="link" href="/business-central" data-link>Alle Produkte im Detail ${icon('arrow')}</a></p>
+    </section>
+
+    <section class="section signature">
+      <div class="wrap signature-grid">
+        <div class="reveal">
+          <p class="kicker">Gemeinsame Handschrift</p>
+          <h2>Meine Produkte bereiten vor.<br><span class="hl">Sie entscheiden.</span></h2>
+          <p class="sec-lead">Software soll Arbeit abnehmen, aber keine Verantwortung verstecken. Deshalb folgen alle meine Business-Central-Produkte demselben Prinzip.</p>
+        </div>
+        <ul class="signature-list">${SIGNATURES.map(([slug, text]) => {
+          const p = productBySlug(slug)
+          return p ? `<li class="reveal"><a href="/business-central/${p.slug}" data-link><strong>${escapeHtml(p.name)}</strong> ${escapeHtml(text)}</a></li>` : ''
+        }).join('')}</ul>
+      </div>
+    </section>
+
+    <section class="section wrap">
+      ${sectionHead('Berufsalltag', 'Business Central, wie es bei Kunden gebraucht wird.', work?.text)}
+      <ul class="rows">${workProjects.slice(0, 4).map((p, i) => projectRow(p, i)).join('')}</ul>
+      <p class="after-stage reveal"><a class="link" href="/projects" data-link>Alle weiteren Projekte ${icon('arrow')}</a></p>
+    </section>
+
+    ${contactBand()}
+  `)
+}
+
+// ---- Business-Central-Übersicht ------------------------------------------------------------
+
+function productRow(p: Product, i: number): string {
+  const visual = p.shots[0] ? shotFigure(p.shots[0], { caption: false }) : `<div class="row-scene">${flowScene(p.slug)}</div>`
+  return `<article class="prow reveal ${i % 2 ? 'flip' : ''}" style="${productAccent(p.slug)}">
+    <a class="prow-visual" href="/business-central/${p.slug}" data-link aria-label="${escapeHtml(p.name)} ansehen" tabindex="-1">${visual}</a>
+    <div class="prow-copy">
+      <p class="prow-n">${pad(i + 1)} / ${pad(products.length)}</p>
+      <div class="prow-id">${logoPlate(p, 'md')}<h2>${escapeHtml(p.name)}</h2></div>
+      <p class="prow-slogan">${escapeHtml(p.slogan)}</p>
+      <p>${escapeHtml(p.teaser)}</p>
+      <a class="link" href="/business-central/${p.slug}" data-link>Produkt ansehen ${icon('arrow')}</a>
+    </div>
   </article>`
 }
 
-function toolsRail(limit?: number): string {
-  const list = limit ? brandTools.slice(0, limit) : brandTools
-  return `<div class="tool-grid">${list.map((tool) => `<div class="tool-chip reveal">${brandIcon(tool.icon, tool.fallback, tool.name)}<span>${escapeHtml(tool.name)}</span></div>`).join('')}</div>`
+function businessCentralPage(): string {
+  return layout(`
+    <section class="page-head wrap reveal">
+      <p class="kicker">Business Central</p>
+      <h1>Sieben Produkte für Prozesse, die im ERP täglich Zeit kosten.</h1>
+      <p class="page-lead">Rechnungen lesen, Projekte führen, Kunden überblicken, Testdaten erzeugen, Posten ausgleichen, Daten migrieren, Entwicklungsumgebungen ordnen. Jedes Produkt löst ein konkretes Problem und lässt die Entscheidung beim Menschen.</p>
+    </section>
+    <section class="wrap prows">${products.map(productRow).join('')}</section>
+    ${contactBand()}
+  `)
 }
 
-function homePage(): string {
-  const featured = projects.filter((p) => p.featured).slice(0, 6)
+// ---- Produktseite -------------------------------------------------------------------------
+
+function productPage(p: Product, index: number): string {
+  const prev = products[(index + products.length - 1) % products.length]
+  const next = products[(index + 1) % products.length]
+  const heroVisual = p.shots[0]
+    ? shotFigure(p.shots[0], { eager: true })
+    : `<figure class="shot shot-scene"><div class="shot-frame scene-frame">${flowScene(p.slug)}</div><figcaption>Von der vorhandenen Struktur zum vorbereiteten Projekt.</figcaption></figure>`
+  const flowBlock = `<div class="pflow-scene">${p.shots[0] ? flowScene(p.slug) : ''}</div>`
+  const rest = p.shots.slice(1)
   return layout(`
-    <section class="hero container-wide">
-      <div class="hero-copy reveal">
-        <div class="status-pill"><span class="status-dot"></span> Dynamics 365 Developer · Köln</div>
-        <h1>Ich entwickle <span class="gradient-text">Business Software</span>, die Prozesse wirklich verbessert.</h1>
-        <p class="hero-lead">Von Microsoft Dynamics 365 und Business Central über APIs und Automatisierung bis zu eigenen SaaS-Produkten mit AI-Fokus.</p>
-        <div class="hero-role" aria-live="polite"><span>Fokus</span><strong id="rotating-role">Business Central & Dynamics 365</strong></div>
-        <div class="hero-actions"><a class="button" href="/projects" data-link>Projekte ansehen ${icon('arrow')}</a><a class="button button-secondary" href="${profile.resume}" target="_blank">Lebenslauf ${icon('download')}</a></div>
-        <div class="hero-meta"><span>${icon('map', 17)} ${profile.location}</span><span>${icon('briefcase', 17)} Softwareentwicklung seit 2024 im Dynamics-Umfeld</span></div>
-      </div>
-      <div class="hero-visual reveal">
-        <div class="profile-stage">
-          <div class="profile-halo halo-one"></div><div class="profile-halo halo-two"></div>
-          <div class="profile-photo-wrap"><img src="/assets/samer-dadah.jpg" alt="Porträt von Samer Dadah" class="profile-photo" /></div>
-          <div class="floating-card floating-card-a"><span class="mini-icon">${icon('layers', 18)}</span><span><small>Microsoft</small><strong>Business Central</strong></span></div>
-          <div class="floating-card floating-card-b"><span class="mini-icon">${icon('spark', 18)}</span><span><small>AI Engineering</small><strong>Agents & Automation</strong></span></div>
-          <div class="floating-card floating-card-c"><span class="mini-icon">${icon('code', 18)}</span><span><small>Stack</small><strong>C# · AL · TypeScript</strong></span></div>
+    <article class="product" style="${productAccent(p.slug)}">
+      <header class="phero wrap">
+        <a class="back-link" href="/business-central" data-link>← Business Central</a>
+        <div class="phero-id">${logoPlate(p, 'lg')}<p class="phero-name">${escapeHtml(p.name)}<span>${escapeHtml(p.tagline)}</span></p></div>
+        <h1>${escapeHtml(p.slogan)}</h1>
+        <dl class="facts">${p.facts.map(([k, v]) => `<div><dt>${escapeHtml(k)}</dt><dd>${escapeHtml(v)}</dd></div>`).join('')}</dl>
+      </header>
+
+      <div class="wrap pshot">${heroVisual}</div>
+
+      <section class="wrap pblock reveal">
+        <p class="kicker">Das Problem</p>
+        <div class="pblock-body"><p class="big">${escapeHtml(p.problem)}</p></div>
+      </section>
+
+      <section class="wrap pblock reveal">
+        <p class="kicker">Die Lösung</p>
+        <div class="pblock-body"><p class="big">${escapeHtml(p.solution)}</p></div>
+      </section>
+
+      <section class="wrap pflow reveal ${index % 2 ? 'flip' : ''}" aria-label="So läuft der Prozess ab">
+        ${p.shots[0] ? flowBlock : ''}
+        <div class="pflow-copy">
+          <p class="kicker">So läuft es ab</p>
+          <ol class="steps">${p.steps.map((s, i) => `<li><span class="steps-n">${pad(i + 1)}</span><div><strong>${escapeHtml(s.title)}</strong><p>${escapeHtml(s.text)}</p></div></li>`).join('')}</ol>
         </div>
-      </div>
-    </section>
+      </section>
 
-    <section class="signal-strip"><div class="container-wide signal-grid"><div><strong>Dynamics 365</strong><span>CRM + Business Central</span></div><div><strong>Integration</strong><span>APIs + Synchronisation</span></div><div><strong>SaaS</strong><span>Web + Mobile + Multi-Tenant</span></div><div><strong>AI</strong><span>GPT + Codex + Claude + Gemini</span></div></div></section>
+      <section class="wrap pvalue">
+        <p class="kicker reveal">Mehrwert</p>
+        <ul class="value-list">${p.value.map((v, i) => `<li class="reveal"><span class="value-n">${pad(i + 1)}</span><h3>${escapeHtml(v.title)}</h3><p>${escapeHtml(v.text)}</p></li>`).join('')}</ul>
+      </section>
 
-    <section class="section container-wide">
-      ${sectionHead('Ausgewählte Arbeiten', 'Projekte mit <span class="gradient-text">Business Impact</span>', 'Keine Übungsprojekte, sondern Integrationen, Branchenlogik und eigene Produkte mit realem Anwendungskontext.')}
-      <div class="project-grid">${featured.map(projectCard).join('')}</div>
-      <div class="center-action reveal"><a class="button button-secondary" href="/projects" data-link>Alle Projekte ${icon('arrow')}</a></div>
-    </section>
+      ${rest.length ? `<section class="wrap pshots">${rest.map((s, i) => `<div class="pshots-item reveal ${i % 2 ? 'late' : ''}">${shotFigure(s)}</div>`).join('')}</section>` : ''}
 
-    <section class="section section-soft">
-      <div class="container-wide split-feature">
-        <div class="reveal"><span class="eyebrow">Mein Ansatz</span><h2>Standardnah, nachvollziehbar, <span class="gradient-text">automatisierbar.</span></h2><p>Ich verbinde Fachlogik mit sauberer Softwarearchitektur. Bei Business Applications bedeutet das: vorhandene Standards respektieren, Erweiterungen klar kapseln, Integrationen testbar machen und Benutzer nicht mit technischer Komplexität alleinlassen.</p></div>
-        <div class="principle-grid">
-          <div class="principle-card reveal"><span>${icon('layers')}</span><h3>Domain first</h3><p>Fachliche Regeln werden verständlich modelliert – nicht zwischen UI und Datenbank versteckt.</p></div>
-          <div class="principle-card reveal"><span>${icon('shield')}</span><h3>Safe automation</h3><p>Automatisierung mit Validierung, klaren Zuständen und nachvollziehbarer Fehlerbehandlung.</p></div>
-          <div class="principle-card reveal"><span>${icon('database')}</span><h3>Data consistency</h3><p>Synchronisation und Migration werden als Datenprozess behandelt, nicht nur als API-Call.</p></div>
-          <div class="principle-card reveal"><span>${icon('spark')}</span><h3>AI with control</h3><p>AI-Assistenten greifen auf definierte Tools und Business Actions zu – mit Berechtigungen und menschlicher Kontrolle.</p></div>
-        </div>
-      </div>
-    </section>
+      <section class="wrap pmeta reveal">
+        <div><p class="kicker">Für wen</p><p>${escapeHtml(p.audience)}</p></div>
+        <div><p class="kicker">Entwicklungsstand</p><p>${escapeHtml(p.status)}</p></div>
+        ${p.link ? `<div><p class="kicker">Weiterführend</p><p><a class="link" href="${escapeHtml(p.link.url)}" target="_blank" rel="noopener noreferrer">${escapeHtml(p.link.label)} ${icon('external', 16)}</a></p></div>` : ''}
+      </section>
 
-    <section class="section container-wide">
-      ${sectionHead('Toolbox', 'Technologien, die ich <span class="gradient-text">aktiv einsetze</span>', 'Microsoft Business Applications im Beruf – moderne TypeScript-, SaaS- und AI-Stacks in meinen privaten Produktprojekten.')}
-      ${toolsRail(18)}
-      <div class="center-action reveal"><a class="text-link" href="/expertise" data-link>Komplette Expertise ansehen ${icon('arrow', 17)}</a></div>
-    </section>
-
-    <section class="section container-wide"><div class="cta-panel reveal"><div><span class="eyebrow">Kontakt</span><h2>Sie suchen einen Entwickler, der Business-Prozesse und Software zusammen denkt?</h2><p>Ich freue mich über Gespräche zu Softwareentwicklung, Dynamics 365, Business Central, Integrationen und SaaS-Produkten.</p></div><div class="cta-actions"><a class="button" href="/contact" data-link>Kontakt aufnehmen ${icon('arrow')}</a><a class="button button-secondary" href="mailto:${profile.email}">${icon('mail')} E-Mail</a></div></div></section>
+      <nav class="wrap pnext" aria-label="Weitere Produkte">
+        ${prev ? `<a href="/business-central/${prev.slug}" data-link><small>← Vorheriges Produkt</small><strong>${escapeHtml(prev.name)}</strong></a>` : ''}
+        ${next ? `<a href="/business-central/${next.slug}" data-link class="next"><small>Nächstes Produkt →</small><strong>${escapeHtml(next.name)}</strong></a>` : ''}
+      </nav>
+    </article>
+    ${contactBand()}
   `)
+}
+
+// ---- Weitere Projekte ---------------------------------------------------------------------
+
+function projectRow(p: Project, i: number): string {
+  return `<li class="row reveal"><a href="/projects/${p.slug}" data-link>
+    <span class="row-n">${pad(i + 1)}</span>
+    <span class="row-title">${p.logo ? `<img class="row-logo" src="${escapeHtml(p.logo)}" alt="" width="28" height="28" loading="lazy" />` : ''}<strong>${escapeHtml(p.title)}</strong><em>${escapeHtml(p.kicker)}</em></span>
+    <span class="row-text">${escapeHtml(p.summary)}</span>
+    <span class="row-go" aria-hidden="true">${icon('arrow')}</span>
+  </a></li>`
 }
 
 function projectsPage(): string {
   return layout(`
-    <section class="page-hero container-wide reveal"><span class="eyebrow">Portfolio</span><h1>Projekte zwischen <span class="gradient-text">Business Applications</span> und eigenen Produkten.</h1><p>Berufliche Integrationen, Business-Central-Lösungen, Daten- und Qualitätsthemen sowie private SaaS-Produkte. Kundendaten und interner Quellcode bleiben bewusst außen vor.</p></section>
-    <section class="section container-wide section-tight">
-      <div class="filter-bar reveal" role="group" aria-label="Projekte filtern">${categories.map((c, i) => `<button class="filter-button${i === 0 ? ' active' : ''}" type="button" data-filter="${c}">${c}</button>`).join('')}</div>
-      <div class="project-grid project-grid-all" id="project-grid">${projects.map(projectCard).join('')}</div>
-      <div class="empty-state" id="project-empty" hidden>Für diesen Filter gibt es aktuell keine Projekte.</div>
+    <section class="page-head wrap reveal">
+      <p class="kicker">Weitere Projekte</p>
+      <h1>Aus dem Berufsalltag und aus eigenen Produktideen.</h1>
+      <p class="page-lead">Neben den sieben Business-Central-Produkten entstehen Lösungen und Integrationen für Kunden sowie eigene SaaS-Plattformen. Kundendaten und interner Quellcode bleiben bewusst außen vor.</p>
     </section>
-  `)
-}
-
-function projectToolOrbit(project: Project): string {
-  const usesBC = /Business Central/i.test(project.technologies.join(' ')) || project.slug === 'api-testautomatisierung'
-  if (!usesBC) return ''
-  const slugs = ['microsoft']
-  if (project.technologies.includes('Dynamics CRM')) slugs.push('dynamics365')
-  if (project.technologies.includes('C#')) slugs.push('csharp')
-  if (project.technologies.includes('.NET')) slugs.push('dotnet')
-  if (project.technologies.some((tech) => tech.includes('Azure DevOps'))) slugs.push('azuredevops')
-  return `<div class="project-tool-orbit" aria-label="Verwendete Tools und Plattformen">
-    <div class="tool-orbit-ring" aria-hidden="true"></div><div class="tool-orbit-ring tool-orbit-ring-inner" aria-hidden="true"></div>
-    ${slugs.map((slug, index) => {
-      const tool = brandTools.find((item) => item.icon === slug)!
-      return `<div class="floating-tool floating-tool-${index}"><div class="floating-tool-logo"><img src="${localToolLogos[slug]}" alt="" /></div><span>${escapeHtml(tool.name)}</span></div>`
+    ${projectGroups.map((group) => {
+      const list = group.slugs.map((s) => projects.find((p) => p.slug === s)).filter((p): p is Project => Boolean(p))
+      return `<section class="section wrap">${sectionHead('Projekte', escapeHtml(group.title), group.text)}<ul class="rows">${list.map(projectRow).join('')}</ul></section>`
     }).join('')}
-  </div>`
+    ${contactBand()}
+  `)
 }
 
 function projectDetailPage(project: Project): string {
-  const related = projects.filter((p) => p.slug !== project.slug && p.category === project.category).slice(0, 2)
-  const toolOrbit = projectToolOrbit(project)
+  const all = projectGroups.flatMap((g) => g.slugs)
+  const idx = all.indexOf(project.slug)
+  const next = projects.find((p) => p.slug === all[(idx + 1) % all.length])
+  const isDayra = project.slug === 'floday-dayra'
+  const scene = hasFlow(project.slug) ? flowScene(project.slug) : ''
+  const meta = flowMeta(project.slug)
   return layout(`
-    <section class="case-hero container-wide reveal${toolOrbit ? ' case-hero-with-tools' : ''}">
-      <div class="case-hero-copy">
-      <a class="back-link" href="/projects" data-link>← Alle Projekte</a>
-      <span class="category-pill">${project.category}</span>
-      <p class="project-kicker">${escapeHtml(project.kicker)}</p>
-      <h1${project.logo ? ' class="project-branded-title"' : ''}>${project.logo ? `<img class="project-brand-logo project-brand-logo-large" src="${escapeHtml(project.logo)}" alt="FloDay-Logo" width="80" height="80" />` : ''}${escapeHtml(project.title)}</h1>
-      <p class="case-lead">${escapeHtml(project.summary)}</p>
-      <div class="tag-row tag-row-large">${project.technologies.map((t) => `<span>${escapeHtml(t)}</span>`).join('')}</div>
-      ${project.website ? `<a class="button project-website-link" href="${escapeHtml(project.website)}" target="_blank" rel="noopener noreferrer">FloDay besuchen · floday.de ${icon('external', 18)}</a>` : ''}
-      </div>
-      ${toolOrbit}
-    </section>
-    ${project.slug === 'floday-dayra' ? dayraShowcase() : projectShowcase(project)}
-    <section class="section container-wide case-layout">
-      <div class="case-main">
-        <article class="case-block reveal"><span class="case-number">01</span><div><h2>Ausgangslage</h2><p>${escapeHtml(project.challenge)}</p></div></article>
-        <article class="case-block reveal"><span class="case-number">02</span><div><h2>Lösung</h2><p>${escapeHtml(project.solution)}</p></div></article>
-        <article class="case-block reveal"><span class="case-number">03</span><div><h2>Wirkung</h2><ul class="check-list">${project.impact.map((item) => `<li>${icon('check', 18)}<span>${escapeHtml(item)}</span></li>`).join('')}</ul></div></article>
-      </div>
-      <aside class="case-sidebar reveal"><div class="sticky-card"><span class="eyebrow">Schwerpunkte</span><div class="highlight-list">${project.highlights.map((h) => `<span>${escapeHtml(h)}</span>`).join('')}</div>${project.privacyNote ? `<p class="privacy-note">${icon('shield', 17)} ${escapeHtml(project.privacyNote)}</p>` : ''}<a class="button full-button" href="/contact" data-link>Projekt besprechen ${icon('arrow')}</a></div></aside>
-    </section>
-    ${related.length ? `<section class="section section-soft"><div class="container-wide">${sectionHead('Ähnliche Cases', 'Weitere Projekte', 'Mehr aus demselben Themenfeld.')}<div class="project-grid compact-grid">${related.map(projectCard).join('')}</div></div></section>` : ''}
+    <article class="product" style="${productAccent(project.slug)}">
+      <header class="phero wrap">
+        <a class="back-link" href="/projects" data-link>← Weitere Projekte</a>
+        <p class="kicker">${escapeHtml(project.kicker)}</p>
+        <h1>${project.logo ? `<img class="title-logo" src="${escapeHtml(project.logo)}" alt="" width="56" height="56" />` : ''}${escapeHtml(project.title)}</h1>
+        <p class="page-lead">${escapeHtml(project.summary)}</p>
+        ${project.website ? `<p><a class="btn" href="${escapeHtml(project.website)}" target="_blank" rel="noopener noreferrer">floday.de besuchen ${icon('external', 16)}</a></p>` : ''}
+      </header>
+      ${isDayra ? dayraShowcase() : scene ? `<section class="wrap pshot"><figure class="shot shot-scene"><div class="shot-frame scene-frame">${scene}</div><figcaption>${escapeHtml(meta?.label ?? '')}</figcaption></figure></section>` : ''}
+      <section class="wrap pblock reveal"><p class="kicker">Ausgangslage</p><div class="pblock-body"><p class="big">${escapeHtml(project.challenge)}</p></div></section>
+      <section class="wrap pblock reveal"><p class="kicker">Lösung</p><div class="pblock-body"><p class="big">${escapeHtml(project.solution)}</p></div></section>
+      <section class="wrap pvalue"><p class="kicker reveal">Wirkung</p><ul class="value-list">${project.impact.map((item, i) => `<li class="reveal"><span class="value-n">${pad(i + 1)}</span><h3>${escapeHtml(item)}</h3></li>`).join('')}</ul></section>
+      <section class="wrap pmeta reveal">
+        <div><p class="kicker">Schwerpunkte</p><p>${project.highlights.map(escapeHtml).join(' · ')}</p></div>
+        <div><p class="kicker">Technik</p><p>${project.technologies.map(escapeHtml).join(' · ')}</p></div>
+        ${project.privacyNote ? `<div><p class="kicker">Hinweis</p><p>${escapeHtml(project.privacyNote)}</p></div>` : ''}
+      </section>
+      ${next ? `<nav class="wrap pnext" aria-label="Weiteres Projekt"><a href="/projects" data-link><small>← Alle Projekte</small><strong>Übersicht</strong></a><a href="/projects/${next.slug}" data-link class="next"><small>Nächstes Projekt →</small><strong>${escapeHtml(next.title)}</strong></a></nav>` : ''}
+    </article>
+    ${contactBand()}
   `)
 }
 
+// ---- Expertise, Über mich, Kontakt ---------------------------------------------------------
+
 function expertisePage(): string {
   return layout(`
-    <section class="page-hero container-wide reveal"><span class="eyebrow">Expertise</span><h1>Microsoft Business Applications plus <span class="gradient-text">moderne Produktentwicklung.</span></h1><p>Mein Schwerpunkt liegt auf Dynamics 365, Business Central, Integrationen und Prozessautomatisierung. Ergänzt wird das durch TypeScript-SaaS, Datenbanken, DevOps und AI-assisted Engineering.</p></section>
-    <section class="section container-wide section-tight"><div class="skill-groups">${skillGroups.map((group, index) => `<article class="skill-group reveal"><div class="skill-group-number">0${index + 1}</div><div><span class="eyebrow">${escapeHtml(group.subtitle)}</span><h2>${escapeHtml(group.title)}</h2><div class="skill-cloud">${group.items.map((item) => `<span>${escapeHtml(item)}</span>`).join('')}</div></div></article>`).join('')}</div></section>
-    <section class="section section-soft"><div class="container-wide">${sectionHead('Tools & Plattformen', 'Mein technisches <span class="gradient-text">Arbeitsumfeld</span>', 'Ein Überblick über die Plattformen, Entwicklungswerkzeuge, Datenbanken und AI-Tools in meinem aktuellen Stack.')} ${toolsRail()}</div></section>
-    <section class="section container-wide"><div class="architecture-card reveal"><div><span class="eyebrow">Engineering Mindset</span><h2>Vom UI bis zum Business Outcome</h2><p>Ich betrachte Software nicht als Sammlung einzelner Screens. Entscheidend sind Datenfluss, Domain-Regeln, Berechtigungen, Automatisierung, Fehlerverhalten und eine UI, die den Prozess erklärt.</p></div><div class="architecture-flow"><span>UI / Portal</span><b>→</b><span>API / Actions</span><b>→</b><span>Domain Logic</span><b>→</b><span>Data / Events</span><b>→</b><span>Audit & Outcome</span></div></div></section>
+    <section class="page-head wrap reveal">
+      <p class="kicker">Expertise</p>
+      <h1>Microsoft Business Applications, ergänzt um moderne Produktentwicklung.</h1>
+      <p class="page-lead">Mein Schwerpunkt liegt auf Dynamics 365, Business Central, Integrationen und Prozessautomatisierung. Dazu kommen TypeScript-SaaS, Datenbanken, DevOps und AI-assisted Engineering.</p>
+    </section>
+    <section class="wrap skills">${skillGroups.map((g, i) => `<div class="skill reveal"><p class="skill-n">${pad(i + 1)}</p><div class="skill-head"><h2>${escapeHtml(g.title)}</h2><p>${escapeHtml(g.subtitle)}</p></div><ul>${g.items.map((it) => `<li>${escapeHtml(it)}</li>`).join('')}</ul></div>`).join('')}</section>
+    <section class="section wrap">
+      <div class="mindset reveal">
+        <p class="kicker">Arbeitsweise</p>
+        <h2>Vom Bildschirm bis zum Geschäftsergebnis.</h2>
+        <p class="sec-lead">Software ist für mich keine Sammlung einzelner Masken. Entscheidend sind Datenfluss, Fachregeln, Berechtigungen, Fehlerverhalten und eine Oberfläche, die den Prozess erklärt.</p>
+        <p class="chain" aria-label="Von der Oberfläche zum Ergebnis"><span>Oberfläche</span><i></i><span>Schnittstelle</span><i></i><span>Fachlogik</span><i></i><span>Daten</span><i></i><span>Nachvollziehbarkeit</span></p>
+      </div>
+    </section>
+    ${contactBand()}
   `)
 }
 
 function aboutPage(): string {
   return layout(`
-    <section class="page-hero about-hero container-wide reveal"><div><span class="eyebrow">Über mich</span><h1>Softwareentwicklung mit Blick auf <span class="gradient-text">Fachlichkeit und Produkt.</span></h1><p>Ich arbeite als Dynamics 365 Developer in Köln. Mein Alltag verbindet Business Central, CRM, C#, AL, JavaScript, APIs, Reports und Integrationslogik. Parallel entwickle ich eigene SaaS-Produkte und beschäftige mich intensiv mit agentenfähiger Softwarearchitektur.</p></div><img src="/assets/samer-dadah.jpg" alt="Samer Dadah" /></section>
-    <section class="section container-wide about-grid">
-      <div>${sectionHead('Beruflicher Weg', 'Relevant für meine <span class="gradient-text">IT-Arbeit</span>', 'Fokus auf die Stationen und Erfahrungen, die meine heutige Entwicklungstätigkeit prägen.')}
-        <div class="timeline">${experience.map((item) => `<article class="timeline-item reveal"><div class="timeline-marker"></div><div class="timeline-date">${escapeHtml(item.period)}</div><div class="timeline-content"><h3>${escapeHtml(item.title)}</h3><strong>${escapeHtml(item.company)}</strong><p>${escapeHtml(item.text)}</p></div></article>`).join('')}</div>
+    <section class="page-head wrap about-head reveal">
+      <div>
+        <p class="kicker">Über mich</p>
+        <h1>Softwareentwicklung mit Blick auf Fachlichkeit und Produkt.</h1>
+        <p class="page-lead">Ich arbeite als Dynamics-365-Developer in Köln. Mein Alltag verbindet Business Central, CRM, C#, AL, JavaScript, APIs, Reports und Integrationslogik. Parallel entwickle ich eigene Produkte – für Business Central und als SaaS.</p>
       </div>
-      <aside class="about-aside reveal"><div class="profile-card"><span class="eyebrow">Kurzprofil</span><dl><div><dt>Rolle</dt><dd>Dynamics 365 Developer</dd></div><div><dt>Region</dt><dd>${profile.location}</dd></div><div><dt>Fokus</dt><dd>Business Central, CRM, APIs, SaaS</dd></div><div><dt>Sprachen</dt><dd>Arabisch, Deutsch, Englisch</dd></div></dl><a class="button full-button" href="${profile.resume}" target="_blank">Lebenslauf öffnen ${icon('download')}</a></div></aside>
+      <img class="about-photo" src="/assets/samer-dadah.jpg" alt="Samer Dadah" width="314" height="314" />
     </section>
-    <section class="section section-soft"><div class="container-wide values-grid"><div class="reveal"><span class="eyebrow">Was mir wichtig ist</span><h2>Komplexität reduzieren, ohne sie zu verstecken.</h2></div><div class="value-card reveal"><h3>Verstehen</h3><p>Vor der technischen Lösung steht die Frage, welcher Geschäftsprozess wirklich abgebildet werden soll.</p></div><div class="value-card reveal"><h3>Vereinfachen</h3><p>Gute Software macht komplexe Abläufe für Anwender klarer, nicht nur für Entwickler eleganter.</p></div><div class="value-card reveal"><h3>Verbessern</h3><p>Ich iteriere anhand von Tests, echten Workflows und konkretem Feedback – nicht nur anhand schöner Mockups.</p></div></div></section>
+    <section class="section wrap about-grid">
+      <div>${sectionHead('Beruflicher Weg', 'Stationen, die meine Arbeit prägen.')}
+        <ol class="timeline">${experience.map((item) => `<li class="reveal"><span class="tl-date">${escapeHtml(item.period)}</span><div><h3>${escapeHtml(item.title)}</h3><strong>${escapeHtml(item.company)}</strong><p>${escapeHtml(item.text)}</p></div></li>`).join('')}</ol>
+      </div>
+      <aside class="reveal"><dl class="facts facts-col"><div><dt>Rolle</dt><dd>Dynamics 365 Developer</dd></div><div><dt>Region</dt><dd>${profile.location}</dd></div><div><dt>Fokus</dt><dd>Business Central, CRM, APIs, SaaS</dd></div><div><dt>Sprachen</dt><dd>Arabisch, Deutsch, Englisch</dd></div></dl><p><a class="btn" href="${profile.resume}" target="_blank" rel="noopener">Lebenslauf öffnen ${icon('download')}</a></p></aside>
+    </section>
+    <section class="section wrap values">
+      <div class="reveal"><p class="kicker">Was mir wichtig ist</p><h2>Komplexität reduzieren, ohne sie zu verstecken.</h2></div>
+      <div class="values-list">
+        <div class="reveal"><h3>Verstehen</h3><p>Vor der technischen Lösung steht die Frage, welcher Geschäftsprozess wirklich abgebildet werden soll.</p></div>
+        <div class="reveal"><h3>Vereinfachen</h3><p>Gute Software macht komplexe Abläufe für Anwender klarer, nicht nur für Entwickler eleganter.</p></div>
+        <div class="reveal"><h3>Verbessern</h3><p>Ich iteriere anhand von Tests, echten Abläufen und konkretem Feedback.</p></div>
+      </div>
+    </section>
+    ${contactBand()}
   `)
 }
 
 function contactPage(): string {
   return layout(`
-    <section class="page-hero container-wide reveal"><span class="eyebrow">Kontakt</span><h1>Sie möchten mit mir über eine <span class="gradient-text">IT-Position oder ein Projekt</span> sprechen?</h1><p>Schreiben Sie mir direkt. Das Formular erstellt eine vollständige E-Mail in Ihrem Standard-Mailprogramm; alternativ können Sie die Adresse mit einem Klick kopieren.</p></section>
-    <section class="section container-wide contact-layout section-tight">
-      <div class="contact-panel reveal">
-        <span class="eyebrow">Direkter Kontakt</span><h2>${profile.email}</h2><p>Für Softwareentwicklung, Dynamics 365, Business Central, Integrationen, Automatisierung und SaaS-Themen.</p>
-        <div class="contact-links"><a href="mailto:${profile.email}">${icon('mail')} E-Mail schreiben</a><button type="button" id="copy-email">${icon('copy')} Adresse kopieren</button><a href="${profile.linkedin}" target="_blank" rel="noreferrer">${icon('linkedin')} LinkedIn</a><a href="${profile.github}" target="_blank" rel="noreferrer">${icon('github')} GitHub</a></div>
+    <section class="page-head wrap reveal">
+      <p class="kicker">Kontakt</p>
+      <h1>Sprechen wir über Ihre Prozesse, eine Position oder ein Projekt.</h1>
+      <p class="page-lead">Das Formular erstellt eine vollständige E-Mail in Ihrem Mailprogramm. Alternativ können Sie die Adresse direkt kopieren.</p>
+    </section>
+    <section class="wrap contact-layout">
+      <div class="contact-direct reveal">
+        <h2>${profile.email}</h2>
+        <p>Für Business Central, Dynamics 365, Integrationen, Automatisierung und SaaS-Themen.</p>
+        <ul class="contact-links">
+          <li><a href="mailto:${profile.email}">${icon('mail')} E-Mail schreiben</a></li>
+          <li><button type="button" id="copy-email">${icon('copy')} Adresse kopieren</button></li>
+          <li><a href="${profile.linkedin}" target="_blank" rel="noreferrer">${icon('linkedin')} LinkedIn</a></li>
+          <li><a href="${profile.github}" target="_blank" rel="noreferrer">${icon('github')} GitHub</a></li>
+        </ul>
       </div>
       <form class="contact-form reveal" id="contact-form">
-        <div class="form-row"><label>Ihr Name<input name="name" autocomplete="name" required placeholder="Max Mustermann" /></label><label>Unternehmen<input name="company" autocomplete="organization" placeholder="Unternehmen / Team" /></label></div>
-        <label>Ihre E-Mail<input type="email" name="email" autocomplete="email" required placeholder="name@unternehmen.de" /></label>
-        <label>Betreff<select name="topic"><option>Job / Position</option><option>Projekt / Zusammenarbeit</option><option>Dynamics 365 / Business Central</option><option>SaaS / Produktentwicklung</option><option>Sonstiges</option></select></label>
-        <label>Nachricht<textarea name="message" rows="7" required placeholder="Worum geht es?"></textarea></label>
-        <button class="button" type="submit">E-Mail vorbereiten ${icon('arrow')}</button>
-        <p class="form-note">Ihre Eingaben werden auf dieser Website nicht gespeichert oder an einen eigenen Server gesendet.</p>
+        <div class="form-row"><label>Ihr Name<input name="name" autocomplete="name" required /></label><label>Unternehmen<input name="company" autocomplete="organization" /></label></div>
+        <label>Ihre E-Mail<input type="email" name="email" autocomplete="email" required /></label>
+        <label>Anliegen<select name="topic"><option>Job / Position</option><option>Projekt / Zusammenarbeit</option><option>Dynamics 365 / Business Central</option><option>SaaS / Produktentwicklung</option><option>Sonstiges</option></select></label>
+        <label>Nachricht<textarea name="message" rows="6" required></textarea></label>
+        <button class="btn" type="submit">E-Mail vorbereiten ${icon('arrow')}</button>
+        <p class="form-note">Ihre Eingaben werden nicht gespeichert und nicht an einen Server gesendet.</p>
       </form>
     </section>
   `)
 }
 
 function notFoundPage(): string {
-  return layout(`<section class="page-hero container-wide reveal"><span class="eyebrow">404</span><h1>Diese Seite gibt es <span class="gradient-text">noch nicht.</span></h1><p>Zurück zur Übersicht – dort finden Sie Projekte, Expertise und Kontaktmöglichkeiten.</p><div class="hero-actions"><a class="button" href="/" data-link>Zur Startseite ${icon('arrow')}</a><a class="button button-secondary" href="/projects" data-link>Projekte</a></div></section>`)
+  return layout(`<section class="page-head wrap"><p class="kicker">404</p><h1>Diese Seite gibt es nicht.</h1><p class="page-lead">Zurück zur Startseite oder direkt zu den Business-Central-Produkten.</p><p class="hero-actions"><a class="btn" href="/" data-link>Startseite ${icon('arrow')}</a><a class="link" href="/business-central" data-link>Business Central</a></p></section>`)
+}
+
+// ---- Routing -----------------------------------------------------------------------------
+
+type Meta = { title: string; description: string }
+
+function setMeta({ title, description }: Meta, path: string): void {
+  document.title = title
+  const set = (selector: string, attr: string, value: string) => document.querySelector(selector)?.setAttribute(attr, value)
+  const url = SITE + (path === '/' ? '/' : path)
+  set('meta[name="description"]', 'content', description)
+  set('meta[property="og:title"]', 'content', title)
+  set('meta[property="og:description"]', 'content', description)
+  set('meta[property="og:url"]', 'content', url)
+  set('link[rel="canonical"]', 'href', url)
 }
 
 function render(): void {
   const path = window.location.pathname.replace(/\/+$/, '') || '/'
   let content = ''
-  let title = 'Samer Dadah | Software Developer'
+  let meta: Meta = { title: 'Samer Dadah | Business Central. Business Processes. Thoughtful Software.', description: DEFAULT_DESCRIPTION }
   if (path === '/') content = homePage()
-  else if (path === '/projects') { content = projectsPage(); title = 'Projekte | Samer Dadah' }
-  else if (path === '/expertise') { content = expertisePage(); title = 'Expertise | Samer Dadah' }
-  else if (path === '/about') { content = aboutPage(); title = 'Über mich | Samer Dadah' }
-  else if (path === '/contact') { content = contactPage(); title = 'Kontakt | Samer Dadah' }
-  else if (path.startsWith('/projects/')) {
+  else if (path === '/business-central') {
+    content = businessCentralPage()
+    meta = { title: 'Business Central Produkte | Samer Dadah', description: 'Lesewerk, Projektwerk, WorkHub, BC Scenario Factory, AL Agentura, OPOS Match und Stammdaten Import Framework – eigenständige Produkte für Microsoft Dynamics 365 Business Central.' }
+  } else if (path.startsWith('/business-central/')) {
+    const slug = path.split('/').filter(Boolean).at(-1) ?? ''
+    const index = products.findIndex((p) => p.slug === slug)
+    const product = products[index]
+    if (product) { content = productPage(product, index); meta = { title: `${product.name} – ${product.tagline} | Samer Dadah`, description: product.description } }
+    else content = notFoundPage()
+  } else if (path === '/projects') {
+    content = projectsPage()
+    meta = { title: 'Weitere Projekte | Samer Dadah', description: 'Business-Central-Lösungen aus dem Berufsalltag, Integrationen, Datenmigration und eigene SaaS-Plattformen von Samer Dadah.' }
+  } else if (path.startsWith('/projects/')) {
     const slug = path.split('/').filter(Boolean).at(-1)
     const project = projects.find((p) => p.slug === slug)
-    if (project) { content = projectDetailPage(project); title = `${project.title} | Samer Dadah` }
+    if (project) { content = projectDetailPage(project); meta = { title: `${project.title} | Samer Dadah`, description: project.summary } }
     else content = notFoundPage()
+  } else if (path === '/expertise') {
+    content = expertisePage()
+    meta = { title: 'Expertise | Samer Dadah', description: 'Dynamics 365, Business Central, AL, C#, APIs, Integration, TypeScript-SaaS, DevOps und AI-assisted Engineering.' }
+  } else if (path === '/about') {
+    content = aboutPage()
+    meta = { title: 'Über mich | Samer Dadah', description: 'Dynamics-365-Entwickler in Köln: Geschäftsprozesse verstehen, Probleme erkennen und eigenständige Softwarelösungen entwickeln.' }
+  } else if (path === '/contact') {
+    content = contactPage()
+    meta = { title: 'Kontakt | Samer Dadah', description: 'Kontakt zu Samer Dadah für Business Central, Dynamics 365, Integrationen und Produktentwicklung.' }
   } else content = notFoundPage()
 
   appRoot.innerHTML = content
-  document.title = title
+  setMeta(meta, path)
   applyThemeIcon()
   wireNavigation()
   wireTheme()
   wireMobileMenu()
   wireReveal()
-  wireBrandFallbacks()
-  wireHomeRotation()
-  wireProjectFilters()
+  wireStage()
   wireContact()
+  wireFlows(appRoot)
   window.scrollTo({ top: 0, behavior: 'auto' })
 }
 
 function wireNavigation(): void {
   document.querySelectorAll<HTMLAnchorElement>('a[data-link]').forEach((link) => {
     link.addEventListener('click', (event) => {
-      if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return
+      if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey || event.button !== 0) return
       event.preventDefault()
       const url = new URL(link.href)
       if (url.origin !== window.location.origin) return
       window.history.pushState({}, '', url.pathname)
       render()
+      document.querySelector<HTMLElement>('#main')?.focus({ preventScroll: true })
     })
   })
 }
 
+// ---- Theme -------------------------------------------------------------------------------
+
 function preferredTheme(): 'light' | 'dark' {
   const saved = localStorage.getItem('theme')
   if (saved === 'light' || saved === 'dark') return saved
-  return window.matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark'
+  return window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'
 }
 
 function setTheme(theme: 'light' | 'dark'): void {
   document.documentElement.dataset.theme = theme
   localStorage.setItem('theme', theme)
   const meta = document.querySelector<HTMLMetaElement>('meta[name="theme-color"]')
-  if (meta) meta.content = theme === 'dark' ? '#07111f' : '#f5f8fb'
+  if (meta) meta.content = theme === 'dark' ? '#14171a' : '#faf9f8'
   applyThemeIcon()
 }
 
@@ -327,15 +512,14 @@ function applyThemeIcon(): void {
   document.documentElement.dataset.theme = theme
   const toggle = document.querySelector<HTMLButtonElement>('#theme-toggle')
   if (toggle) {
-    toggle.innerHTML = theme === 'dark' ? icon('sun') : icon('moon')
+    toggle.innerHTML = theme === 'dark' ? icon('sun', 20) : icon('moon', 20)
     toggle.setAttribute('aria-label', theme === 'dark' ? 'Hellen Modus aktivieren' : 'Dunklen Modus aktivieren')
   }
 }
 
 function wireTheme(): void {
   document.querySelector<HTMLButtonElement>('#theme-toggle')?.addEventListener('click', () => {
-    const current = document.documentElement.dataset.theme === 'light' ? 'light' : 'dark'
-    setTheme(current === 'dark' ? 'light' : 'dark')
+    setTheme(document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark')
   })
 }
 
@@ -344,16 +528,19 @@ function wireMobileMenu(): void {
   const nav = document.querySelector<HTMLElement>('#mobile-nav')
   if (!button || !nav) return
   button.addEventListener('click', () => {
-    const isHidden = nav.hidden
-    nav.hidden = !isHidden
-    button.innerHTML = isHidden ? icon('close') : icon('menu')
-    button.setAttribute('aria-label', isHidden ? 'Menü schließen' : 'Menü öffnen')
+    const opening = nav.hidden
+    nav.hidden = !opening
+    button.innerHTML = opening ? icon('close', 22) : icon('menu', 22)
+    button.setAttribute('aria-expanded', String(opening))
+    button.setAttribute('aria-label', opening ? 'Menü schließen' : 'Menü öffnen')
   })
 }
 
+// ---- Interaktion ---------------------------------------------------------------------------
+
 function wireReveal(): void {
   const items = document.querySelectorAll<HTMLElement>('.reveal')
-  if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+  if (window.matchMedia('(prefers-reduced-motion: reduce)').matches || !('IntersectionObserver' in window)) {
     items.forEach((item) => item.classList.add('visible'))
     return
   }
@@ -364,52 +551,30 @@ function wireReveal(): void {
         observer.unobserve(entry.target)
       }
     })
-  }, { threshold: 0.08 })
+  }, { threshold: 0.06 })
   items.forEach((item) => observer.observe(item))
 }
 
-function wireBrandFallbacks(): void {
-  document.querySelectorAll<HTMLImageElement>('[data-brand-image]').forEach((image) => {
-    const loaded = () => image.parentElement?.classList.add('brand-loaded')
-    image.addEventListener('load', loaded)
-    image.addEventListener('error', () => image.remove())
-    if (image.complete && image.naturalWidth > 0) loaded()
-  })
-}
-
-let roleTimer: number | undefined
-function wireHomeRotation(): void {
-  if (roleTimer) window.clearInterval(roleTimer)
-  const role = document.querySelector<HTMLElement>('#rotating-role')
-  if (!role) return
-  const roles = ['Business Central & Dynamics 365', 'API Integration & Automation', 'SaaS Product Engineering', 'AI-assisted Development']
-  let index = 0
-  roleTimer = window.setInterval(() => {
-    index = (index + 1) % roles.length
-    role.classList.add('role-changing')
-    window.setTimeout(() => {
-      role.textContent = roles[index] ?? 'Business Central & Dynamics 365'
-      role.classList.remove('role-changing')
-    }, 180)
-  }, 3000)
-}
-
-function wireProjectFilters(): void {
-  const buttons = document.querySelectorAll<HTMLButtonElement>('[data-filter]')
-  if (!buttons.length) return
-  buttons.forEach((button) => button.addEventListener('click', () => {
-    buttons.forEach((item) => item.classList.remove('active'))
-    button.classList.add('active')
-    const filter = button.dataset.filter ?? 'Alle'
-    let visible = 0
-    document.querySelectorAll<HTMLElement>('[data-project-category]').forEach((card) => {
-      const show = filter === 'Alle' || card.dataset.projectCategory === filter
-      card.hidden = !show
-      if (show) visible += 1
+function wireStage(): void {
+  const root = document.querySelector<HTMLElement>('[data-stage-root]')
+  if (!root) return
+  const items = Array.from(root.querySelectorAll<HTMLElement>('.stage-item'))
+  const activate = (slug: string) => {
+    items.forEach((item) => {
+      const button = item.querySelector<HTMLButtonElement>('.stage-btn')
+      const on = button?.dataset.stage === slug
+      item.classList.toggle('is-active', on)
+      button?.setAttribute('aria-expanded', String(on))
     })
-    const empty = document.querySelector<HTMLElement>('#project-empty')
-    if (empty) empty.hidden = visible !== 0
-  }))
+  }
+  items.forEach((item) => {
+    const button = item.querySelector<HTMLButtonElement>('.stage-btn')
+    if (!button) return
+    const slug = button.dataset.stage ?? ''
+    button.addEventListener('click', () => activate(slug))
+    button.addEventListener('mouseenter', () => { if (window.matchMedia('(hover: hover) and (min-width: 960px)').matches) activate(slug) })
+    button.addEventListener('focus', () => { if (window.matchMedia('(min-width: 960px)').matches) activate(slug) })
+  })
 }
 
 function toast(message: string): void {
@@ -432,8 +597,7 @@ function wireContact(): void {
 
   document.querySelector<HTMLFormElement>('#contact-form')?.addEventListener('submit', (event) => {
     event.preventDefault()
-    const formElement = event.currentTarget as HTMLFormElement
-    const form = new FormData(formElement)
+    const form = new FormData(event.currentTarget as HTMLFormElement)
     const name = String(form.get('name') ?? '')
     const company = String(form.get('company') ?? '')
     const sender = String(form.get('email') ?? '')

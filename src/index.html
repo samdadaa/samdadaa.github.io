@@ -3,18 +3,38 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <meta name="theme-color" content="#07111f" />
-    <meta name="description" content="Portfolio von Samer Dadah – Softwareentwickler für Microsoft Dynamics 365, Business Central, Integrationen, SaaS und AI-assisted Engineering." />
-    <meta property="og:title" content="Samer Dadah | Software Developer" />
-    <meta property="og:description" content="Dynamics 365, Business Central, APIs, Automatisierung, SaaS und AI-assisted Engineering." />
+    <meta name="theme-color" content="#faf9f8" />
+    <meta name="description" content="Samer Dadah – Dynamics-365-Entwickler in Köln. Business Central, Geschäftsprozesse und eigenständige Softwareprodukte." />
+    <meta property="og:title" content="Samer Dadah | Business Central. Business Processes. Thoughtful Software." />
+    <meta property="og:description" content="Samer Dadah – Dynamics-365-Entwickler in Köln. Business Central, Geschäftsprozesse und eigenständige Softwareprodukte." />
     <meta property="og:type" content="website" />
+    <meta property="og:url" content="https://samdadaa.github.io/" />
+    <meta property="og:image" content="https://samdadaa.github.io/assets/samer-dadah.jpg" />
+    <meta property="og:locale" content="de_DE" />
+    <meta name="twitter:card" content="summary" />
+    <link rel="canonical" href="https://samdadaa.github.io/" />
     <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
-    <link rel="preconnect" href="https://cdn.simpleicons.org" />
     <link rel="stylesheet" href="/assets/styles.css" />
-    <title>Samer Dadah | Software Developer</title>
+    <link rel="stylesheet" href="/assets/dayra.css" />
+    <title>Samer Dadah | Business Central. Business Processes. Thoughtful Software.</title>
+    <script>
+      (function () {
+        try {
+          var saved = localStorage.getItem('theme');
+          var theme = saved === 'light' || saved === 'dark' ? saved : (window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
+          document.documentElement.dataset.theme = theme;
+        } catch (e) {}
+      })();
+    </script>
+    <script type="application/ld+json">
+      {"@context":"https://schema.org","@type":"Person","name":"Samer Dadah","jobTitle":"Dynamics 365 Developer","url":"https://samdadaa.github.io/","image":"https://samdadaa.github.io/assets/samer-dadah.jpg","address":{"@type":"PostalAddress","addressLocality":"Köln","addressCountry":"DE"},"sameAs":["https://github.com/samdadaa","https://www.linkedin.com/in/samer-dadah/"],"knowsAbout":["Microsoft Dynamics 365 Business Central","AL","Geschäftsprozesse","Softwareentwicklung"]}
+    </script>
   </head>
   <body>
     <div id="app"></div>
+    <noscript>
+      <p style="padding:24px;font-family:sans-serif">Diese Seite benötigt JavaScript. Samer Dadah – Dynamics-365-Entwickler in Köln. <a href="https://www.linkedin.com/in/samer-dadah/">LinkedIn</a> · <a href="https://github.com/samdadaa">GitHub</a></p>
+    </noscript>
     <script type="module" src="/assets/main.js"></script>
   </body>
 </html>

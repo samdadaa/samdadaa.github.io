@@ -15,15 +15,11 @@ function dayraStage(compact = false): string {
   </div>`
 }
 
-export function dayraPreview(): string {
-  return `<div class="dayra-preview">${dayraStage(true)}<div><strong>Dayra</strong><small>Intelligente Assistenz für FloDay</small></div></div>`
-}
-
 export function dayraShowcase(): string {
-  return `<section class="container-wide dayra-showcase reveal" aria-labelledby="dayra-heading">
+  return `<section class="wrap dayra-showcase reveal" aria-labelledby="dayra-heading">
     <div class="dayra-showcase-panel">
       <div class="dayra-showcase-copy">
-        <span class="eyebrow">FloDay — People &amp; Time</span>
+        <span class="kicker">FloDay — People &amp; Time</span>
         <h2 id="dayra-heading">Komplexe Planung.<br>Klare nächste Schritte.</h2>
         <p>Dayra ist die intelligente Assistentin meiner FloDay-Plattform. Ihre visuelle Identität verbindet Kontext, Signale und Entscheidungsunterstützung in einer lebendigen Animation.</p>
         <ol class="dayra-workflow">

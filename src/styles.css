@@ -100,14 +100,14 @@ h3 { font-size: 1.25rem; letter-spacing: -.02em; line-height: 1.25; }
 .reveal { opacity: 0; transform: translateY(14px); transition: opacity .7s cubic-bezier(.4, 0, .2, 1), transform .7s cubic-bezier(.4, 0, .2, 1); }
 .reveal.visible { opacity: 1; transform: none; }
 
-.only-dark { display: none; }
-:root[data-theme='dark'] .only-light { display: none; }
-:root[data-theme='dark'] .only-dark { display: block; }
+img.only-dark { display: none !important; }
+:root[data-theme='dark'] img.only-light { display: none !important; }
+:root[data-theme='dark'] img.only-dark { display: block !important; }
 
 /* 3 Navigation -------------------------------------------------------------- */
 .site-header { position: sticky; top: 0; z-index: 50; background: var(--bg); border-bottom: 1px solid var(--line); }
 .nav-wrap { display: flex; align-items: center; justify-content: space-between; gap: 24px; min-height: var(--header); }
-.brand { display: inline-flex; align-items: center; gap: 12px; font: 600 1.05rem var(--display); letter-spacing: -.02em; }
+.brand { display: inline-flex; align-items: center; font: 600 1.05rem var(--display); letter-spacing: -.02em; }
 .brand-mark { position: relative; width: 16px; height: 16px; background: var(--bc); }
 .brand-mark::after { content: ''; position: absolute; left: 7px; top: 7px; width: 16px; height: 16px; border: 2px solid var(--ink); background: var(--bg); transform: rotate(45deg) scale(.55); }
 .desktop-nav { display: flex; gap: clamp(16px, 2.4vw, 36px); }
@@ -211,13 +211,13 @@ h3 { font-size: 1.25rem; letter-spacing: -.02em; line-height: 1.25; }
 .band-actions .link { font-family: var(--mono); font-size: .92rem; }
 
 /* 5 Produkte ---------------------------------------------------------------- */
-.plate { display: inline-grid; place-items: center; flex: none; background: #fff; border: 1px solid var(--line-2); border-radius: 3px; padding: 6px; }
+.plate { display: inline-grid; place-items: center; flex: none; }
 .plate img { display: block; width: 100%; height: 100%; object-fit: contain; }
 .plate-sm { width: 52px; height: 52px; }
 .plate-md { width: 60px; height: 60px; }
-.plate-lg { width: 88px; height: 88px; padding: 8px; }
-.plate-dark { background: #04101f; border-color: #04101f; padding: 0; overflow: hidden; }
+.plate-lg { width: 88px; height: 88px; }
 .plate-dark img { object-fit: cover; }
+:root[data-theme='dark'] .plate img.logo-lift { filter: brightness(0) invert(1) opacity(.92); }
 
 .shot-frame { position: relative; background: var(--bg-2); border: 1px solid var(--line-2); box-shadow: var(--shadow); }
 .shot-frame img { display: block; width: 100%; height: auto; }

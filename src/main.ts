@@ -40,7 +40,9 @@ function pad(n: number): string {
 // ---- Gemeinsame Bausteine ----------------------------------------------------------------
 
 function logoPlate(product: Product, size: 'sm' | 'md' | 'lg' = 'md'): string {
-  return `<span class="plate plate-${size}${product.logoPlate === 'dark' ? ' plate-dark' : ''}"><img src="${product.logo}" alt="" width="96" height="96" loading="lazy" decoding="async" /></span>`
+  const img = (src: string, cls: string) => `<img class="${cls}" src="${src}" alt="" width="96" height="96" loading="lazy" decoding="async" />`
+  const images = product.logoDark ? img(product.logo, 'only-light') + img(product.logoDark, 'only-dark') : img(product.logo, product.slug === 'opos-match' ? 'logo-lift' : '')
+  return `<span class="plate plate-${size}${product.logoPlate === 'dark' ? ' plate-dark' : ''}">${images}</span>`
 }
 
 function shotFigure(shot: Shot, opts: { eager?: boolean; caption?: boolean } = {}): string {
@@ -79,7 +81,7 @@ function layout(content: string): string {
     <a class="skip-link" href="#main">Zum Inhalt springen</a>
     <header class="site-header">
       <div class="wrap nav-wrap">
-        <a class="brand" href="/" data-link aria-label="Samer Dadah – Startseite"><span class="brand-mark" aria-hidden="true"></span><span class="brand-name">Samer Dadah</span></a>
+        <a class="brand" href="/" data-link aria-label="Samer Dadah – Startseite"><span class="brand-name">Samer Dadah</span></a>
         <nav class="desktop-nav" aria-label="Hauptnavigation">${links}</nav>
         <div class="nav-actions">
           <button class="icon-button" type="button" id="theme-toggle" aria-label="Darstellung wechseln"></button>
@@ -151,7 +153,7 @@ function homePage(): string {
           <p class="hero-lead">Ich verstehe, wie Geschäftsprozesse in Unternehmen laufen, erkenne, wo sie hakeln, und entwickle daraus eigenständige Software für Microsoft Dynamics 365 Business Central.</p>
           <div class="hero-actions"><a class="btn" href="/business-central" data-link>Sieben Produkte ansehen ${icon('arrow')}</a><a class="link" href="${profile.resume}" target="_blank" rel="noopener">Lebenslauf als PDF ${icon('download')}</a></div>
         </div>
-        <figure class="hero-portrait"><img src="/assets/samer-dadah.jpg" alt="Porträt von Samer Dadah" width="314" height="314" fetchpriority="high" /><figcaption>Seit 09/2024 Dynamics 365 Developer bei 360 Consulting.</figcaption></figure>
+        <figure class="hero-portrait"><img src="/assets/samer-dadah.jpg" alt="Porträt von Samer Dadah" width="314" height="314" fetchpriority="high" /><figcaption>Seit 2023 Dynamics 365 Developer.</figcaption></figure>
       </div>
       ${flowBand()}
     </section>

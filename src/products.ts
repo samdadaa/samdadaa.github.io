@@ -18,6 +18,8 @@ export type Product = {
   tagline: string
   slogan: string
   logo: string
+  /** Logo-Variante für den dunklen Modus (falls das Original dunkle Schrift hat). */
+  logoDark?: string
   /** Hintergrund der Logo-Fläche; Standard ist helles Papier. */
   logoPlate?: 'dark'
   problem: string
@@ -73,7 +75,7 @@ export const products: Product[] = [
     name: 'Projektwerk',
     tagline: 'Projektarbeitsplatz für Business Central',
     slogan: 'Projekte führen, ohne Business Central zu verlassen.',
-    logo: `${base}/projektwerk/logo.svg`,
+    logo: `${base}/projektwerk/logo.png`,
     teaser: 'Portfolio, Zeitplan, Aufgaben und Finanzen eines Projekts in einer Oberfläche – auf den Daten des Standards.',
     description: 'Projektwerk ist ein integrierter Projektarbeitsplatz für Business Central: Portfolio, Pipeline, Zeitplan, Aufgaben, Ressourcen und Finanzen in einer Oberfläche.',
     problem: 'Projektdaten verteilen sich auf Aufgabenlisten, Tabellen und Postenlisten. Wer wissen will, ob ein Projekt bei Terminen und Budget im Plan liegt, trägt die Antwort aus mehreren Stellen zusammen. Und Projektleiter arbeiten oft in Werkzeugen neben dem ERP.',
@@ -167,7 +169,6 @@ export const products: Product[] = [
     tagline: 'Projektstruktur für AL-Entwicklung mit Coding-Agenten',
     slogan: 'Ordnung, bevor der Agent anfängt.',
     logo: `${base}/agentura/logo.png`,
-    logoPlate: 'dark',
     teaser: 'Eine VS-Code-Erweiterung, die AL-Projekten Struktur, Dokumentation und Arbeitsregeln für Coding-Agenten gibt – lokal, offline, ohne KI.',
     description: 'AL Agentura ergänzt neue oder bestehende AL-Projekte um Ordnerstruktur, Dokumentation und Regeln für Coding-Agenten – lokal, offline und ohne KI-Abhängigkeit.',
     problem: 'Coding-Agenten sind nur so gut wie der Kontext, den sie bekommen. In gewachsenen AL-Projekten fehlen oft Architekturbeschreibung, Konventionen, Aufgabenliste und klare Regeln – und jede neue Sitzung beginnt mit Erklären.',
@@ -227,6 +228,7 @@ export const products: Product[] = [
     tagline: 'Stammdatenimport für Business Central',
     slogan: 'Aus Importchaos wird ein geführter Ablauf.',
     logo: `${base}/sif/logo.png`,
+    logoDark: `${base}/sif/logo-light.png`,
     teaser: 'CSV hochladen, Spalten live zuordnen, per Probelauf prüfen, importieren – mit Rollback und Fehlerliste zum Korrigieren.',
     description: 'Das Stammdaten Import Framework führt Datenmigrationen in Business Central durch Upload, Spaltenzuordnung, Probelauf und Import – mit Rollback und korrigierbarer Fehlerliste.',
     problem: 'Eine Migration beginnt selten mit einer perfekten Datei. Spalten heißen anders, die Reihenfolge stimmt nicht, ein Datum ist falsch formatiert – und nach 20 Minuten Import kommt die Meldung „Fehler in Zeile 4.812“.',

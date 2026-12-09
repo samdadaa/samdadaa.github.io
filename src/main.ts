@@ -1,5 +1,5 @@
 import { dayraStage } from './dayra.js'
-import { flowDefs, flowMeta, flowScene, hasFlow, orbitLines, restartFlow, skillStack, wireFlows } from './flow.js'
+import { flowDefs, flowMeta, flowScene, hasFlow, restartFlow, skillStack, wireFlows } from './flow.js'
 import { experience, profile, projectGroups, projects, skillGroups, type Project } from './content.js'
 import { products, type Product, type Shot } from './products.js'
 
@@ -113,24 +113,16 @@ function contactBand(): string {
 
 // ---- Startseite ---------------------------------------------------------------------------
 
-function orbit(): string {
-  const n = products.length
-  const targets: Array<[number, number]> = []
+const FIELD: Array<[number, number, number]> = [[20, 22, 1.05], [62, 13, .95], [86, 39, 1.1], [44, 41, 1.2], [16, 63, 1], [67, 67, 1.1], [41, 87, .95]]
+
+function field(): string {
   const lenses = products.map((p, i) => {
-    const th = (-90 + (i * 360) / n) * (Math.PI / 180)
-    const x = 50 + 41 * Math.cos(th)
-    const y = 47 + 31 * Math.sin(th)
-    const depth = (Math.sin(th) + 1) / 2
-    targets.push([x, y])
-    const s = 0.8 + 0.42 * depth
-    return `<a class="lens" href="/business-central/${p.slug}" data-link aria-label="${escapeHtml(p.name)}" style="--x:${x.toFixed(1)};--y:${y.toFixed(1)};--s:${s.toFixed(2)};--z:${Math.round(10 + depth * 10)};--dz:${(0.4 + depth).toFixed(2)};--amp:${(4 + depth * 6).toFixed(0)};--dur:${5 + (i % 3)}s;--delay:${-i * 0.9}s"><span class="lens-body">${logoPlate(p, 'md')}</span><span class="lens-name">${escapeHtml(p.name)}</span></a>`
+    const [x, y, s] = FIELD[i] ?? [50, 50, 1]
+    const r = (n: number) => (((i * 7 + n * 13) % 9) - 4) * 4
+    return `<a class="lens" href="/business-central/${p.slug}" data-link data-slug="${p.slug}" aria-label="${escapeHtml(p.name)}" style="--x:${x};--y:${y};--s:${s};--dx1:${r(1)}px;--dy1:${r(2)}px;--dx2:${r(3)}px;--dy2:${r(4)}px;--dur:${9 + (i % 4) * 2}s;--delay:${-i * 1.7}s"><span class="lens-body">${logoPlate(p, 'md')}</span><span class="lens-name">${escapeHtml(p.name)}</span></a>`
   }).join('')
-  return `<div class="orbit" data-orbit>
-    <div class="orbit-disc"></div>
-    ${orbitLines(targets)}
-    <div class="orbit-core"><img src="/assets/samer-dadah.jpg" alt="Porträt von Samer Dadah" width="314" height="314" fetchpriority="high" /></div>
-    ${lenses}
-  </div>`
+  const scenes = products.map((p) => flowScene(p.slug, 'hero-scene')).join('')
+  return `<div class="field" data-field>${scenes}${lenses}</div>`
 }
 
 function explorer(): string {
@@ -164,7 +156,7 @@ function homePage(): string {
           <p class="hero-lead">Ich verstehe, wie Geschäftsprozesse in Unternehmen laufen, erkenne, wo sie hakeln, und entwickle daraus eigenständige Software für Business Central.</p>
           <div class="hero-actions"><a class="btn" href="/business-central" data-link>Sieben Produkte entdecken ${icon('arrow')}</a><a class="link" href="${profile.resume}" target="_blank" rel="noopener">Lebenslauf als PDF ${icon('download')}</a></div>
         </div>
-        ${orbit()}
+        ${field()}
       </div>
     </section>
 
@@ -496,7 +488,7 @@ function render(): void {
   wireMobileMenu()
   wireReveal()
   wireExplorer()
-  wireOrbit()
+  wireField()
   wireSkills()
   wireChipnav()
   wireZoom()
@@ -613,19 +605,28 @@ function wireExplorer(): void {
   })
 }
 
-function wireOrbit(): void {
-  const orbit = document.querySelector<HTMLElement>('[data-orbit]')
-  if (!orbit) return
-  if (!window.matchMedia('(prefers-reduced-motion: reduce)').matches && window.matchMedia('(hover: hover)').matches) {
-    orbit.addEventListener('pointermove', (e) => {
-      const r = orbit.getBoundingClientRect()
-      orbit.style.setProperty('--px', (((e.clientX - r.left) / r.width) * 2 - 1).toFixed(2))
-      orbit.style.setProperty('--py', (((e.clientY - r.top) / r.height) * 2 - 1).toFixed(2))
+function wireField(): void {
+  const root = document.querySelector<HTMLElement>('[data-field]')
+  if (!root) return
+  const scenes = Array.from(root.querySelectorAll<SVGSVGElement>('svg.hero-scene'))
+  const show = (slug: string | null) => {
+    if (slug) root.dataset.active = slug
+    else delete root.dataset.active
+    scenes.forEach((svg) => {
+      const on = svg.dataset.flow === slug
+      if (on && !svg.classList.contains('on')) restartFlow(svg)
+      svg.classList.toggle('on', on)
     })
-    orbit.addEventListener('pointerleave', () => { orbit.style.setProperty('--px', '0'); orbit.style.setProperty('--py', '0') })
   }
+  root.querySelectorAll<HTMLElement>('.lens').forEach((lens) => {
+    const slug = lens.dataset.slug ?? null
+    lens.addEventListener('pointerenter', () => show(slug))
+    lens.addEventListener('pointerleave', () => show(null))
+    lens.addEventListener('focus', () => show(slug))
+    lens.addEventListener('blur', () => show(null))
+  })
   if ('IntersectionObserver' in window) {
-    new IntersectionObserver(([entry]) => orbit.classList.toggle('paused', !entry?.isIntersecting)).observe(orbit)
+    new IntersectionObserver(([entry]) => root.classList.toggle('paused', !entry?.isIntersecting)).observe(root)
   }
 }
 

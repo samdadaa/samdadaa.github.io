@@ -201,19 +201,22 @@ img.only-dark { display: none !important; }
 .hero-lead { margin-top: 24px; font-size: var(--fs-2); color: var(--ink-2); max-width: 50ch; }
 .hero-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 18px 26px; margin-top: 32px; }
 
-.field { position: relative; width: min(100%, 580px); aspect-ratio: 1.05; margin-inline: auto; }
-.field .hero-scene { position: absolute; left: 0; top: 4%; width: 100%; display: none; pointer-events: none; }
+.field { display: grid; gap: 14px; width: min(100%, 600px); margin-inline: auto; }
+.hero-stage { position: relative; aspect-ratio: 640 / 420; }
+.field .hero-scene { position: absolute; inset: 0; width: 100%; display: none; }
 .field .hero-scene.on { display: block; animation: scene-in .7s cubic-bezier(.2, .7, .2, 1); }
-.lens { position: absolute; left: calc(var(--x) * 1%); top: calc(var(--y) * 1%); width: calc(var(--s) * 17%); aspect-ratio: 1; translate: -50% -50%; z-index: 2; transition: opacity .4s; }
+.dock { display: flex; justify-content: center; gap: clamp(6px, 1.6vw, 18px); }
+.lens { position: relative; flex: 1 1 0; max-width: 72px; aspect-ratio: 1; opacity: .6; transition: opacity .3s; }
+.lens.is-on, .lens:hover, .lens:focus-visible { opacity: 1; }
 .lens-body { position: absolute; inset: 0; display: grid; place-items: center; border-radius: 50%; background: radial-gradient(circle at 30% 24%, var(--glass-1), var(--glass-2) 62%, var(--accent-soft)); border: 1px solid var(--glass-edge); box-shadow: var(--glass-shadow), inset 0 1px 0 rgba(255, 255, 255, .7); -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px); animation: lens-drift var(--dur) ease-in-out var(--delay) infinite; transition: scale .35s cubic-bezier(.2, .7, .2, 1), box-shadow .35s; }
 .lens-body::after { content: ''; position: absolute; inset: -2px; border-radius: 50%; border: 2px solid var(--teal); opacity: 0; }
-.lens:hover .lens-body, .lens:focus-visible .lens-body { scale: 1.16; box-shadow: var(--glass-shadow), 0 0 40px -4px var(--teal); animation-play-state: paused; }
-.lens:hover .lens-body::after, .lens:focus-visible .lens-body::after { animation: lens-ping 1.4s ease-out infinite; }
+.lens.is-on .lens-body, .lens:hover .lens-body, .lens:focus-visible .lens-body { scale: 1.14; box-shadow: var(--glass-shadow), 0 0 34px -4px var(--teal); }
+.lens.is-on .lens-body::after { animation: lens-ping 2.2s ease-out infinite; }
 .lens-body .plate { width: 60%; height: 60%; }
-.lens-name { position: absolute; left: 50%; top: calc(100% + 10px); translate: -50% 0; white-space: nowrap; font-size: .82rem; font-weight: 600; color: var(--ink); opacity: 0; pointer-events: none; transition: opacity .25s; }
-.lens:hover .lens-name, .lens:focus-visible .lens-name { opacity: 1; }
-.field[data-active] .lens:not(:hover):not(:focus-visible) { opacity: .12; }
-@keyframes lens-drift { 0%, 100% { transform: translate(0, 0); } 33% { transform: translate(var(--dx1), var(--dy1)); } 66% { transform: translate(var(--dx2), var(--dy2)); } }
+.hero-cap { display: grid; gap: 2px; justify-items: center; text-align: center; min-height: 3.4em; }
+.hero-cap strong { font: 600 1.05rem var(--font-d); }
+.hero-cap span { font-size: .92rem; color: var(--ink-2); }
+@keyframes lens-drift { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-4px); } }
 @keyframes lens-ping { from { transform: scale(1); opacity: .8; } to { transform: scale(1.5); opacity: 0; } }
 .field.paused .lens-body { animation-play-state: paused; }
 

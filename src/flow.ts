@@ -483,9 +483,9 @@ function setLive(svg: Live, on: boolean): void {
 }
 
 /** Startet eine Szene von vorn (z. B. nach Produktwechsel). */
-export function restartFlow(svg: SVGSVGElement | null): void {
+export function restartFlow(svg: SVGSVGElement | null, at = 0): void {
   if (!svg) return
-  try { svg.setCurrentTime(0) } catch { /* noch nicht bereit */ }
+  try { svg.setCurrentTime(at) } catch { /* noch nicht bereit */ }
 }
 
 let observer: IntersectionObserver | undefined

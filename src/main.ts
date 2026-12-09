@@ -113,16 +113,15 @@ function contactBand(): string {
 
 // ---- Startseite ---------------------------------------------------------------------------
 
-const FIELD: Array<[number, number, number]> = [[20, 22, 1.05], [62, 13, .95], [86, 39, 1.1], [44, 41, 1.2], [16, 63, 1], [67, 67, 1.1], [41, 87, .95]]
-
 function field(): string {
-  const lenses = products.map((p, i) => {
-    const [x, y, s] = FIELD[i] ?? [50, 50, 1]
-    const r = (n: number) => (((i * 7 + n * 13) % 9) - 4) * 4
-    return `<a class="lens" href="/business-central/${p.slug}" data-link data-slug="${p.slug}" aria-label="${escapeHtml(p.name)}" style="--x:${x};--y:${y};--s:${s};--dx1:${r(1)}px;--dy1:${r(2)}px;--dx2:${r(3)}px;--dy2:${r(4)}px;--dur:${9 + (i % 4) * 2}s;--delay:${-i * 1.7}s"><span class="lens-body">${logoPlate(p, 'md')}</span><span class="lens-name">${escapeHtml(p.name)}</span></a>`
-  }).join('')
-  const scenes = products.map((p) => flowScene(p.slug, 'hero-scene')).join('')
-  return `<div class="field" data-field>${scenes}${lenses}</div>`
+  const lenses = products.map((p, i) => `<a class="lens${i === 0 ? ' is-on' : ''}" href="/business-central/${p.slug}" data-link data-slug="${p.slug}" data-name="${escapeHtml(p.name)}" data-slogan="${escapeHtml(p.slogan)}" aria-label="${escapeHtml(p.name)}" style="--dur:${7 + (i % 3) * 1.5}s;--delay:${-i * 1.3}s"><span class="lens-body">${logoPlate(p, 'md')}</span></a>`).join('')
+  const scenes = products.map((p, i) => flowScene(p.slug, `hero-scene${i === 0 ? ' on' : ''}`)).join('')
+  const first = products[0]
+  return `<div class="field" data-field>
+    <div class="hero-stage">${scenes}</div>
+    <div class="dock" role="group" aria-label="Produkte">${lenses}</div>
+    <p class="hero-cap" aria-live="polite"><strong>${escapeHtml(first?.name ?? '')}</strong><span>${escapeHtml(first?.slogan ?? '')}</span></p>
+  </div>`
 }
 
 function explorer(): string {
@@ -609,24 +608,39 @@ function wireField(): void {
   const root = document.querySelector<HTMLElement>('[data-field]')
   if (!root) return
   const scenes = Array.from(root.querySelectorAll<SVGSVGElement>('svg.hero-scene'))
-  const show = (slug: string | null) => {
-    if (slug) root.dataset.active = slug
-    else delete root.dataset.active
+  const lenses = Array.from(root.querySelectorAll<HTMLElement>('.lens'))
+  const cap = root.querySelector<HTMLElement>('.hero-cap')
+  let current = 0
+  const activate = (index: number) => {
+    const lens = lenses[index]
+    if (!lens || index === current) return
+    current = index
+    lenses.forEach((l, i) => l.classList.toggle('is-on', i === index))
     scenes.forEach((svg) => {
-      const on = svg.dataset.flow === slug
+      const on = svg.dataset.flow === lens.dataset.slug
       if (on && !svg.classList.contains('on')) restartFlow(svg)
       svg.classList.toggle('on', on)
     })
+    if (cap) cap.innerHTML = `<strong>${escapeHtml(lens.dataset.name ?? '')}</strong><span>${escapeHtml(lens.dataset.slogan ?? '')}</span>`
   }
-  root.querySelectorAll<HTMLElement>('.lens').forEach((lens) => {
-    const slug = lens.dataset.slug ?? null
-    lens.addEventListener('pointerenter', () => show(slug))
-    lens.addEventListener('pointerleave', () => show(null))
-    lens.addEventListener('focus', () => show(slug))
-    lens.addEventListener('blur', () => show(null))
+  window.setTimeout(() => restartFlow(scenes[0] ?? null, 3), 50)
+  let held = false
+  lenses.forEach((lens, i) => {
+    lens.addEventListener('pointerenter', () => { held = true; activate(i) })
+    lens.addEventListener('focus', () => { held = true; activate(i) })
   })
+  root.addEventListener('pointerleave', () => { held = false })
+  root.addEventListener('focusout', () => { held = false })
+  const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches
   if ('IntersectionObserver' in window) {
     new IntersectionObserver(([entry]) => root.classList.toggle('paused', !entry?.isIntersecting)).observe(root)
+  }
+  if (!reduced) {
+    window.setInterval(() => {
+      if (!document.body.contains(root)) return
+      if (held || root.classList.contains('paused') || document.hidden) return
+      activate((current + 1) % lenses.length)
+    }, 11000)
   }
 }
 

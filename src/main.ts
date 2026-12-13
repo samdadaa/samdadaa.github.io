@@ -7,7 +7,7 @@ const appRoot = document.querySelector<HTMLDivElement>('#app') as HTMLDivElement
 if (!appRoot) throw new Error('App root not found')
 
 const SITE = 'https://samdadaa.github.io'
-const DEFAULT_DESCRIPTION = 'Samer Dadah – Dynamics-365-Entwickler in Köln. Business Central, Geschäftsprozesse und eigenständige Softwareprodukte: Lesewerk, Projektwerk, WorkHub, BC Scenario Factory, AL Agentura, OPOS Match und Stammdaten Import Framework.'
+const DEFAULT_DESCRIPTION = 'Samer Dadah – Dynamics-365-Entwickler in Köln. Business Central, Geschäftsprozesse und eigenständige Softwareprodukte: Lesewerk, Projektwerk, WorkHub, BC Scenario Factory, AL Agentura, OPOS Match, Stammdaten Import Framework und Rolewerk.'
 
 function escapeHtml(value: string): string {
   return value.replace(/[&<>'"]/g, (char) => ({
@@ -153,14 +153,14 @@ function homePage(): string {
           <span class="hero-role">Seit 2023 Dynamics 365 Developer · Köln</span>
           <h1>Samer Dadah<span class="sub grad">Microsoft Dynamics 365 Business Central</span></h1>
           <p class="hero-lead">Ich verstehe, wie Geschäftsprozesse in Unternehmen laufen, erkenne, wo sie hakeln, und entwickle daraus eigenständige Software für Business Central.</p>
-          <div class="hero-actions"><a class="btn" href="/business-central" data-link>Sieben Produkte entdecken ${icon('arrow')}</a><a class="link" href="${profile.resume}" target="_blank" rel="noopener">Lebenslauf als PDF ${icon('download')}</a></div>
+          <div class="hero-actions"><a class="btn" href="/business-central" data-link>Acht Produkte entdecken ${icon('arrow')}</a><a class="link" href="${profile.resume}" target="_blank" rel="noopener">Lebenslauf als PDF ${icon('download')}</a></div>
         </div>
         ${field()}
       </div>
     </section>
 
     <section class="section wrap" id="produkte">
-      ${sectionHead('Produktwelt', 'Sieben Produkte. Jedes beginnt mit einem Problem aus dem Büroalltag.', 'Wählen Sie ein Produkt – die Animation zeigt, wie sein Prozess abläuft.')}
+      ${sectionHead('Produktwelt', 'Acht Produkte. Jedes beginnt mit einem Problem aus dem Büroalltag.', 'Wählen Sie ein Produkt – die Animation zeigt, wie sein Prozess abläuft.')}
       ${explorer()}
       <p class="reveal" style="margin-top:28px"><a class="link" href="/business-central" data-link>Alle Produkte im Detail ${icon('arrow')}</a></p>
     </section>
@@ -208,8 +208,8 @@ function businessCentralPage(): string {
   return layout(`
     <section class="page-head wrap reveal">
       <p class="kicker">Business Central</p>
-      <h1>Sieben Produkte für Prozesse, die im ERP täglich Zeit kosten.</h1>
-      <p class="page-lead">Rechnungen lesen, Projekte führen, Kunden überblicken, Testdaten erzeugen, Posten ausgleichen, Daten migrieren, Entwicklungsumgebungen ordnen. Jedes Produkt löst ein konkretes Problem und lässt die Entscheidung beim Menschen.</p>
+      <h1>Acht Produkte für Prozesse, die im ERP täglich Zeit kosten.</h1>
+      <p class="page-lead">Rechnungen lesen, Projekte führen, Kunden überblicken, Testdaten erzeugen, Posten ausgleichen, Daten migrieren, Entwicklungsumgebungen ordnen, Rollen und Rechte vergeben. Jedes Produkt löst ein konkretes Problem und lässt die Entscheidung beim Menschen.</p>
     </section>
     <nav class="chipnav" aria-label="Produkte"><div class="wrap"><ul>${products.map((p) => `<li><a href="#${p.slug}" data-chip="${p.slug}">${logoPlate(p, 'sm')}${escapeHtml(p.name)}</a></li>`).join('')}</ul></div></nav>
     ${products.map(productShow).join('')}
@@ -298,7 +298,7 @@ function projectsPage(): string {
     <section class="page-head wrap reveal">
       <p class="kicker">Weitere Projekte</p>
       <h1>Aus dem Berufsalltag und aus eigenen Produktideen.</h1>
-      <p class="page-lead">Neben den sieben Business-Central-Produkten entstehen Lösungen und Integrationen für Kunden sowie eigene SaaS-Plattformen. Kundendaten und interner Quellcode bleiben bewusst außen vor.</p>
+      <p class="page-lead">Neben den acht Business-Central-Produkten entstehen Lösungen und Integrationen für Kunden sowie eigene SaaS-Plattformen. Kundendaten und interner Quellcode bleiben bewusst außen vor.</p>
     </section>
     <div class="wrap">
     ${projectGroups.map((group) => {
@@ -453,7 +453,7 @@ function render(): void {
   if (path === '/') content = homePage()
   else if (path === '/business-central') {
     content = businessCentralPage()
-    meta = { title: 'Business Central Produkte | Samer Dadah', description: 'Lesewerk, Projektwerk, WorkHub, BC Scenario Factory, AL Agentura, OPOS Match und Stammdaten Import Framework – eigenständige Produkte für Microsoft Dynamics 365 Business Central.' }
+    meta = { title: 'Business Central Produkte | Samer Dadah', description: 'Lesewerk, Projektwerk, WorkHub, BC Scenario Factory, AL Agentura, OPOS Match, Stammdaten Import Framework und Rolewerk – eigenständige Produkte für Microsoft Dynamics 365 Business Central.' }
   } else if (path.startsWith('/business-central/')) {
     const slug = path.split('/').filter(Boolean).at(-1) ?? ''
     const index = products.findIndex((p) => p.slug === slug)

@@ -254,6 +254,38 @@ export const products: Product[] = [
       { src: `${base}/sif/uebersicht.jpg`, alt: 'Dashboard-Übersicht des Stammdaten Import Frameworks', caption: 'Die Übersicht: Stand der Importe, Jobs und Fehler auf einen Blick.', w: 1600, h: 748 },
     ],
   },
+  {
+    slug: 'rolewerk',
+    name: 'Rolewerk',
+    tagline: 'Geschäftsrollen für Business Central',
+    slogan: 'Eine Rolle wählen. Rechte und Arbeitsplatz folgen.',
+    logo: `${base}/rolewerk/logo.png`,
+    teaser: 'Fachliche Rollen einmal festlegen und Benutzern je Mandant zuweisen – daraus entstehen native Berechtigungen und ein Arbeitsplatz für alle Rollen.',
+    description: 'Rolewerk verbindet Berechtigungen und Arbeitsplatz in Business Central über Geschäftsrollen: Rolle zuweisen, native Berechtigungssätze vergeben, alle Rollen in einem Arbeitsplatz sehen.',
+    problem: 'Die Berechtigung eines Mitarbeiters entsteht in Business Central aus einzelnen Berechtigungssätzen, das Rollencenter aus einem Profil. Wer mehrere Aufgaben hat, etwa Einkauf und Lager, braucht passende Sätze je Mandant und bekommt trotzdem nur ein Rollencenter, das zu einer der Aufgaben passt.',
+    solution: 'Rolewerk verbindet beides über die Geschäftsrolle. Eine Rolle bündelt Fachmodule und deren Zugriffsstufe. Wird sie zugewiesen, vergibt Rolewerk die passenden nativen Berechtigungssätze und zeigt dem Benutzer einen Arbeitsplatz, in dem alle seine Rollen untereinander stehen. Business Central bleibt führend: keine eigene Rechteprüfung, keine zweite Benutzerverwaltung.',
+    value: [
+      { title: 'Eine Rolle statt vieler Sätze', text: 'Administratoren arbeiten in fachlicher Sprache. Mitgeliefert ist ein Katalog mit 65 Berufsrollen aus 25 Fachmodulen, eigene Rollen lassen sich anlegen oder kopieren.' },
+      { title: 'Sichtbar und nachvollziehbar', text: 'Alle Zuweisungen stehen wie gewohnt auf der Benutzerkarte. Manuell vergebene Rechte bleiben erhalten – entfernt wird nur, was Rolewerk selbst angelegt hat.' },
+      { title: 'Ein Arbeitsplatz für alle Rollen', text: 'Kennzahlen, Diagramme, offene Aufgaben und Schnellzugriff je Rolle. Der Arbeitsplatz liest nur und führt in die Standardseiten.' },
+      { title: 'Kein Überraschungseffekt', text: 'Änderungen an einer benutzten Rolle wirken erst nach Vorschau und Bestätigung. In Produktion schaltet ein SUPER-Benutzer die Rechtevergabe bewusst frei.' },
+      { title: 'Ehrlich begrenzt', text: 'Berechtigungen in Business Central sind additiv: Rolewerk kann Rechte geben, aber keine aus anderen Sätzen wegnehmen.' },
+    ],
+    steps: [
+      { title: 'Rolle', text: 'Eine Standardrolle wählen oder kopieren und Module mit Zugriffsstufe festlegen.' },
+      { title: 'Zuweisung', text: 'Benutzer je Mandant zuordnen, auf der Rollenkarte oder der Benutzerkarte.' },
+      { title: 'Rechte', text: 'Die passenden nativen Berechtigungssätze werden vergeben.' },
+      { title: 'Arbeitsplatz', text: 'Nach der Anmeldung steht für jede Rolle ein eigener Abschnitt bereit.' },
+    ],
+    audience: 'Administratoren, Berater und Anwender mit mehreren Aufgaben',
+    status: 'Version 1.2.0.1 · ab Business Central 28.0 · Deutsch · Release und AppSource-Vorbereitung noch offen',
+    facts: [['Plattform', 'Business Central ab 28.0'], ['Rechte', 'native Sätze'], ['Arbeitsplatz', 'nur lesend'], ['Externe Dienste', 'keine']],
+    shots: [
+      { src: `${base}/rolewerk/arbeitsplatz.jpg`, srcDark: `${base}/rolewerk/arbeitsplatz-dark.jpg`, alt: 'Rolewerk-Arbeitsplatz mit Rollen-Tabs, Kennzahlen, Umsatzverlauf, Aufträgen nach Status und offenen Aufgaben', caption: 'Der Arbeitsplatz: Rollen als Tabs, darunter Kennzahlen, Diagramme und Aufgaben. Beispieldaten.', w: 1600, h: 950 },
+      { src: `${base}/rolewerk/weitere-rolle.jpg`, alt: 'Abschnitt Einkäufer mit Einkaufsvolumen, offenen Bestellungen und Bestand je Lagerort', caption: 'Jede weitere Rolle hat einen eigenen Abschnitt mit eigenen Inhalten. Beispieldaten.', w: 1600, h: 700 },
+      { src: `${base}/rolewerk/rollensuche.jpg`, alt: 'Rollensuche mit Liste aller zugewiesenen Rollen', caption: 'Die Rollensuche führt direkt zur gewünschten Rolle. Beispieldaten.', w: 1600, h: 525 },
+    ],
+  },
 ]
 
 export function productBySlug(slug: string): Product | undefined {

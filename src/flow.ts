@@ -299,6 +299,33 @@ sce['stammdaten-import-framework'] = {
   },
 }
 
+// Rolewerk – Geschäftsrollen werden zugewiesen und ergeben Rechte und Arbeitsplatz.
+sce.rolewerk = {
+  label: 'Geschäftsrollen werden einem Benutzer zugewiesen und ergeben Berechtigungen und einen Arbeitsplatz', hue: 'blue',
+  content: () => {
+    const roles: Array<[number, number, Hue, number]> = [[96, 124, 'blue', 0.3], [96, 214, 'teal', 0.7], [96, 304, 'green', 1.1]]
+    const ux = 284
+    const uy = 176
+    const paths = roles.map(([x, y]) => arc([x + 34, y - 4], [ux - 40, uy + 6], 26))
+    return `
+    ${bg('blue', 215, 230, 0.28)}
+    ${roles.map(([x, y, h, t]) => R(F(`${shade(x, y + 32, 40)}${cube(x, y, 42, h)}`, 3, 6, t), { t, from: [-50, 0], md: 1.2 })).join('')}
+    ${R(`${glow(ux, uy, 76, 'blue', 0.5)}<path class="rg" stroke="${HEX.blue}" d="M${ux} ${uy - 62} L${ux + 50} ${uy - 42} V${uy + 6} Q${ux + 46} ${uy + 42} ${ux} ${uy + 64} Q${ux - 46} ${uy + 42} ${ux - 50} ${uy + 6} V${uy - 42} Z"/><path class="rg" stroke="${HEX.white}" opacity=".7" d="M${ux} ${uy - 20} V${uy + 22} M${ux - 26} ${uy + 22} V${uy + 6} H${ux + 26} V${uy + 22}"/>${orb(ux, uy - 24, 13, 'blue')}${[-26, 0, 26].map((dx, i) => cube(ux + dx, uy + 28, 14, roles[i][2])).join('')}`, { t: 1.6, from: [0, 16], md: 1.1 })}
+    ${paths.map((d, i) => link(d, 3 + i * 0.35, 4.2 + i * 0.35, roles[i][2]) + pulse(d, 3 + i * 0.35, 4.6 + i * 0.35, roles[i][2], 6)).join('')}
+    ${[0, 1, 2].map((i) => R(`${shade(ux, 340, 40)}${slab(ux, 322 - i * 22, 76, 44, 6, roles[i][2])}`, { t: 6 + i * 0.3, from: [0, -46], md: 0.8 })).join('')}
+    ${link(line([ux, uy + 70], [ux, 262]), 5.6, 6.4, 'blue')}${pulse(line([ux, uy + 70], [ux, 262]), 5.6, 6.6, 'blue', 5)}
+    ${R(`${shade(500, 334, 84)}<rect x="420" y="72" width="164" height="244" rx="16" class="e" fill="url(#gt-blue)" opacity=".55"/>`, { t: 6.4, from: [40, 0], md: 1.1 })}
+    ${roles.map(([, , h], i) => {
+      const y = 92 + i * 74
+      const bars = [18, 30, 24, 40].map((v, k) => `<rect x="${494 + k * 18}" y="${y + 50 - v}" width="10" height="${v}" rx="3" fill="url(#gt-${h})"/>`).join('')
+      return R(`<rect x="434" y="${y}" width="136" height="60" rx="10" class="e" fill="url(#gl-${h})"/>${orb(452, y + 18, 6, h)}<rect x="446" y="${y + 34}" width="34" height="5" rx="2.5" fill="url(#gt-white)"/><rect x="446" y="${y + 44}" width="24" height="5" rx="2.5" fill="url(#gt-white)"/>${bars}`, { t: 7.1 + i * 0.35, from: [0, 14], md: 0.7 })
+    }).join('')}
+    ${link(arc([ux + 46, 312], [418, 232], -20), 6.8, 7.6, 'green')}${pulse(arc([ux + 46, 312], [418, 232], -20), 6.8, 7.8, 'green', 6)}
+    ${R(`${orb(584, 72, 12, 'green')}${tick(584, 73, 1, 'white')}`, { t: 8, from: [0, 8], md: 0.7 })}
+    ${R(lab(96, 376, 'Rollen'), { t: 1.4, from: [0, 0] })}${R(lab(ux, 376, 'Native Rechte'), { t: 6.4, from: [0, 0] })}${R(lab(502, 376, 'Arbeitsplatz'), { t: 7.6, from: [0, 0] })}`
+  },
+}
+
 // Wasserversorger – vom Messwert über den Tarif zur Abrechnung.
 sce.wasserversorger = {
   label: 'Vom Messwert über die Tarifierung zur Abrechnung', hue: 'blue',

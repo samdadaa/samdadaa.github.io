@@ -286,6 +286,39 @@ export const products: Product[] = [
       { src: `${base}/rolewerk/rollensuche.jpg`, alt: 'Rollensuche mit Liste aller zugewiesenen Rollen', caption: 'Die Rollensuche führt direkt zur gewünschten Rolle. Beispieldaten.', w: 1600, h: 525 },
     ],
   },
+  {
+    slug: 'startwerk',
+    name: 'Startwerk',
+    tagline: 'Mandantenprüfung und Go-live-Cockpit',
+    slogan: 'Vor dem Go-live wissen, was noch fehlt.',
+    logo: `${base}/startwerk/logo.png`,
+    teaser: 'Den Mandanten gegen Projektumfang und Stichtag prüfen, Blocker verstehen und direkt zur passenden Seite in Business Central springen.',
+    description: 'Startwerk prüft einen Business-Central-Mandanten vor dem Go-live gegen Projektumfang und Stichtag, zeigt Blocker und führt zur passenden Standardseite – Standarddaten werden nur gelesen.',
+    problem: 'Ob ein Mandant startklar ist, verteilt sich in Business Central auf viele Stellen: Einrichtungsseiten, Buchungsmatrizen, Nummernserien, Stammdaten, Posten, Berechtigungen und Aufgabenwarteschlange. Fehlt etwas, fällt es oft erst beim ersten Beleg auf.',
+    solution: 'Startwerk prüft diese Stellen in einem Lauf und sagt, was den Start blockiert. Man wählt den Projektumfang und den Stichtag, startet die Gesamtprüfung und arbeitet die Befunde ab. Jeder Befund führt auf die Standardseite von Business Central. Startwerk selbst ändert, bucht und repariert dort nichts.',
+    value: [
+      { title: 'Blocker zuerst', text: 'Kritische und ungeprüfte Pflichtprüfungen verhindern „startklar“, egal wie hoch die Quote ist.' },
+      { title: 'Kein falsches Grün', text: 'Fehlen Rechte, Vergleichswerte oder Prüfungen, steht dort „Ungeprüft“ oder „Nicht prüfbar“.' },
+      { title: 'Nur, was zum Projekt gehört', text: '72 registrierte Prüfungen in 16 Modulen. Nicht gewählte Module und Prozesse zählen nicht.' },
+      { title: 'Migration abstimmen', text: 'Anzahlen und Beträge zum Stichtag werden gegen Sollwerte geprüft, die per CSV importiert werden.' },
+      { title: 'Ehrlich begrenzt', text: '„Startklar“ ist keine Abnahme. Es gilt nur für den gewählten Umfang, den Stichtag und den geprüften Datenstand.' },
+    ],
+    steps: [
+      { title: 'Umfang', text: 'Module, Prozessvarianten und Stichtag festlegen.' },
+      { title: 'Prüflauf', text: 'Die Regeln lesen den Mandanten mit den Rechten des Benutzers.' },
+      { title: 'Befunde', text: 'Blocker und Warnungen führen direkt zum betroffenen Datensatz.' },
+      { title: 'Startklar', text: 'In Business Central korrigieren und erneut prüfen.' },
+    ],
+    audience: 'Berater und technische Umsetzer',
+    status: 'Version 1.0.0.0 · ab Business Central 28.0 · Deutsch · finale Produktabnahme steht noch aus',
+    facts: [['Plattform', 'Business Central ab 28.0'], ['Standarddaten', 'nur lesend'], ['Bereitstellung', 'Per-Tenant-Extension'], ['Externe Dienste', 'keine']],
+    shots: [
+      { src: `${base}/startwerk/uebersicht.jpg`, srcDark: `${base}/startwerk/uebersicht-dark.jpg`, alt: 'Startwerk-Übersicht mit Gesamtstatus, Zählern, Handlungsbedarf und Modulkacheln', caption: 'Die Übersicht: Gesamtstatus, offene Befunde und Module. Beispieldaten.', w: 1600, h: 777 },
+      { src: `${base}/startwerk/ablauf.jpg`, alt: 'Modul Finanzen mit Prozessablauf, Prüfungen des gewählten Schritts, Gesundheitsring und Datenbestand', caption: 'Der Prozess je Modul zeigt, an welchem Schritt es hängt. Beispieldaten.', w: 1600, h: 689 },
+      { src: `${base}/startwerk/befund.jpg`, alt: 'Aufgeklappter Befund mit betroffenen Datensätzen und Sprung nach Business Central', caption: 'Ein Befund: Ursache, betroffene Datensätze und der Sprung nach Business Central. Beispieldaten.', w: 1600, h: 1000 },
+      { src: `${base}/startwerk/abstimmung.jpg`, alt: 'Abstimmung der Beträge je Kennzahl mit CSV-Vorlage und Import', caption: 'Die Abstimmung: Beträge gegen das Altsystem. Beispieldaten.', w: 1600, h: 777 },
+    ],
+  },
 ]
 
 export function productBySlug(slug: string): Product | undefined {

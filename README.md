@@ -6,7 +6,7 @@ TypeScript, SVG und CSS ohne Framework und ohne externe Abhängigkeiten zur Lauf
 ## Was die Seite enthält
 
 - `/` Startseite mit Prozessband und interaktiver Produktbühne (Animation je Produkt)
-- `/business-central` und `/business-central/<produkt>`: Lesewerk, Projektwerk, WorkHub, BC Scenario Factory, AL Agentura, OPOS Match, Stammdaten Import Framework, Rolewerk – jeweils mit Logo, Slogan, Problem, Lösung, Mehrwert, Prozessanimation und Screenshots
+- `/business-central` und `/business-central/<produkt>`: Lesewerk, Projektwerk, WorkHub, BC Scenario Factory, AL Agentura, OPOS Match, Stammdaten Import Framework, Rolewerk, Startwerk – jeweils mit Logo, Slogan, Problem, Lösung, Mehrwert, Prozessanimation und Screenshots
 - `/projects` und `/projects/<slug>`: weitere Projekte (Berufsalltag, eigene SaaS-Produkte)
 - `/expertise`, `/about`, `/contact`
 - Hell-/Dunkelmodus (System-Voreinstellung, speicherbar, Screenshots mit Dunkelvariante wo vorhanden)
@@ -14,7 +14,7 @@ TypeScript, SVG und CSS ohne Framework und ohne externe Abhängigkeiten zur Lauf
 ## Redesign (Dezember 2026)
 
 - **Design:** offene Abschnitte, Haarlinien statt Karten, Fluent-nahe Neutraltöne mit Business-Central-Teal, Systemschriften plus Serif-Akzent.
-- **Business Flow Motion** (`src/flow.ts`): gemeinsame Animationssprache – ein Raster, eine Prozessschiene mit vier Schritten, gezeichnete Linien, Datenpunkte mit konstanter Geschwindigkeit, Quadrate für Objekte, Rauten für Prüfungen, eine Akzentfarbe je Produkt. 15 Szenen (8 Produkte, 7 weitere Projekte). Szenen laufen nur im sichtbaren Bereich; mit `prefers-reduced-motion` zeigen sie ihren fertigen Endzustand.
+- **Business Flow Motion** (`src/flow.ts`): gemeinsame Animationssprache – ein Raster, eine Prozessschiene mit vier Schritten, gezeichnete Linien, Datenpunkte mit konstanter Geschwindigkeit, Quadrate für Objekte, Rauten für Prüfungen, eine Akzentfarbe je Produkt. 16 Szenen (9 Produkte, 7 weitere Projekte). Szenen laufen nur im sichtbaren Bereich; mit `prefers-reduced-motion` zeigen sie ihren fertigen Endzustand.
 - **Inhalte:** Produktdaten in `src/products.ts` (aus den Produkt-READMEs, ohne technische Interna und ohne Leistungsversprechen); Projekte in `src/content.ts`.
 - **SEO:** je Route eigene statische HTML-Datei mit Titel, Beschreibung, Canonical und Open Graph; `sitemap.xml`, `robots.txt`, JSON-LD (Person).
 - **Medien:** Logos und Screenshots liegen optimiert unter `public/assets/products/`. Aufgenommen wurden nur Aufnahmen mit synthetischen Daten. Für AL Agentura gibt es keine Screenshots, da die vorhandenen lokale Pfade zeigen.

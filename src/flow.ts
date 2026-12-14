@@ -326,6 +326,38 @@ sce.rolewerk = {
   },
 }
 
+// Startwerk – Projektumfang wird geprüft, Befunde werden behoben, der Mandant ist startklar.
+sce.startwerk = {
+  label: 'Ein Prüflauf findet Blocker im Mandanten, nach der Korrektur ist er startklar', hue: 'green',
+  content: () => {
+    const scope: Array<[number, number, Hue, number]> = [[84, 130, 'blue', 0.3], [84, 214, 'teal', 0.6], [84, 298, 'blue', 0.9]]
+    const cx = 300
+    const cy = 226
+    const cell = (i: number): [number, number] => {
+      const gx = ((i % 3) - 1) * 52
+      const gy = (Math.floor(i / 3) - 1) * 52
+      return [cx + (gx - gy) * K, cy + (gx + gy) / 2]
+    }
+    const tiles = Array.from({ length: 9 }, (_, i) => cell(i))
+    const blockers = [2, 4]
+    const bars: Array<[number, number, number, number]> = [[470, 270, 40, 7.4], [510, 290, 70, 7.7], [550, 310, 100, 8]]
+    return `
+    ${bg('green', 220, 230, 0.26)}
+    ${scope.map(([x, y, h, t]) => R(`${shade(x, y + 24, 36)}${slab(x, y, 50, 50, 10, h)}${tick(x, y + 1, 0.9, 'white')}`, { t, from: [-50, 0], md: 1.1 })).join('')}
+    ${scope.map(([x, y], i) => pulse(arc([x + 40, y], [cx - 100, cy], 18), 1.8 + i * 0.25, 2.9 + i * 0.25, 'blue', 5)).join('')}
+    ${R(`${shade(cx, cy + 70, 140)}${slab(cx, cy + 6, 176, 176, 10, 'white')}`, { t: 1.2, from: [0, 20], md: 1 })}
+    ${tiles.map(([x, y], i) => R(pane(x, y, 40, 40, 'teal'), { t: 1.6 + i * 0.08, from: [0, -30], md: 0.8 })).join('')}
+    ${sweep(cx, cy, 176, 176, 56, 3, 5.2, 'teal')}
+    ${tiles.map(([x, y], i) => blockers.includes(i) ? '' : R(tick(x, y - 2, 0.9, 'green'), { t: 3.4 + i * 0.18, from: [0, 0], fade: 0.4 })).join('')}
+    ${blockers.map((b, i) => R(`${glow(tiles[b][0], tiles[b][1], 34, 'amber', 0.7)}${slab(tiles[b][0], tiles[b][1] - 8, 40, 40, 8, 'amber')}<text class="sl-t" style="fill:#fff;font-size:20px;font-weight:800" x="${n2(tiles[b][0])}" y="${n2(tiles[b][1] - 2)}" text-anchor="middle">!</text>`, { t: 4.6 + i * 0.3, from: [0, 10], md: 0.6, out: 6.6 + i * 0.4, fade: 0.5 })).join('')}
+    ${blockers.map((b, i) => R(`${slab(tiles[b][0], tiles[b][1] - 4, 40, 40, 4, 'green')}${tick(tiles[b][0], tiles[b][1] - 5, 0.9, 'white')}`, { t: 6.9 + i * 0.4, from: [0, -24], md: 0.6, fade: 0.5 })).join('')}
+    ${bars.map(([x, y, h, t], i) => R(`${shade(x, y + 14, 28)}${slab(x, y - h + 10, 28, 28, h, i === 2 ? 'green' : 'teal')}`, { t, from: [0, 30], md: 0.7 })).join('')}
+    ${link(arc([cx + 104, cy - 6], [476, 226], 30), 7, 7.8, 'green')}${pulse(arc([cx + 104, cy - 6], [476, 226], 30), 7, 8, 'green', 6)}
+    ${R(`${glow(550, 160, 44, 'green', 0.7)}${orb(550, 160, 15, 'green')}${tick(550, 161, 1.2, 'white')}`, { t: 8, from: [0, 12], md: 0.7 })}
+    ${R(lab(84, 376, 'Umfang'), { t: 1.2, from: [0, 0] })}${R(lab(cx, 376, 'Prüflauf'), { t: 3, from: [0, 0] })}${R(lab(512, 376, 'Startklar'), { t: 8, from: [0, 0] })}`
+  },
+}
+
 // Wasserversorger – vom Messwert über den Tarif zur Abrechnung.
 sce.wasserversorger = {
   label: 'Vom Messwert über die Tarifierung zur Abrechnung', hue: 'blue',

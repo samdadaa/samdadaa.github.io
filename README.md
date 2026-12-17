@@ -17,7 +17,7 @@ TypeScript, SVG und CSS ohne Framework und ohne externe Abhängigkeiten zur Lauf
 - **Business Flow Motion** (`src/flow.ts`): gemeinsame Animationssprache – ein Raster, eine Prozessschiene mit vier Schritten, gezeichnete Linien, Datenpunkte mit konstanter Geschwindigkeit, Quadrate für Objekte, Rauten für Prüfungen, eine Akzentfarbe je Produkt. 16 Szenen (9 Produkte, 7 weitere Projekte). Szenen laufen nur im sichtbaren Bereich; mit `prefers-reduced-motion` zeigen sie ihren fertigen Endzustand.
 - **Inhalte:** Produktdaten in `src/products.ts` (aus den Produkt-READMEs, ohne technische Interna und ohne Leistungsversprechen); Projekte in `src/content.ts`.
 - **SEO:** je Route eigene statische HTML-Datei mit Titel, Beschreibung, Canonical und Open Graph; `sitemap.xml`, `robots.txt`, JSON-LD (Person).
-- **Medien:** Logos und Screenshots liegen optimiert unter `public/assets/products/`. Aufgenommen wurden nur Aufnahmen mit synthetischen Daten. Für AL Agentura liegt eine animierte Anleitung (APNG) aus dem Extension Development Host vor.
+- **Medien:** Logos und Screenshots liegen optimiert unter `public/assets/products/`. Aufgenommen wurden nur Aufnahmen mit synthetischen Daten. Für AL Agentura liegt eine animierte Anleitung (APNG) vor: die Webview-Oberfläche der Version 2.2.0 mit Beispieldaten, in Chrome gerendert.
 - Entfernt: externes Icon-CDN, Kartenraster, Projektfilter, alte Projekt-Illustrationen (`project-motion.ts`).
 
 ## Technik

@@ -31,6 +31,7 @@ export type Product = {
   facts: Array<[string, string]>
   shots: Shot[]
   link?: { label: string; url: string }
+  store?: { label: string; url: string }
   /** Kurzer Satz für Übersichten. */
   teaser: string
   description: string
@@ -166,32 +167,33 @@ export const products: Product[] = [
   {
     slug: 'al-agentura',
     name: 'AL Agentura',
-    tagline: 'Projektstruktur für AL-Entwicklung mit Coding-Agenten',
+    tagline: 'Vom Ticket zum geprüften AL-Code',
     slogan: 'Ordnung, bevor der Agent anfängt.',
     logo: `${base}/agentura/logo.png`,
-    teaser: 'Eine VS-Code-Erweiterung, die AL-Projekte um Module, Test-App, Harness und Dokumentation ergänzt, Tickets als Kontext für Coding-Agenten aufbereitet und Ergebnisse prüft – lokal, offline, ohne KI.',
-    description: 'AL Agentura ergänzt AL-Projekte um Struktur, Test-App, Harness und Dokumentation, bereitet Ticket-Kontext für Coding-Agenten vor und führt Quality Gates aus – lokal, offline und ohne KI.',
-    problem: 'Coding-Agenten sind nur so gut wie ihr Projekt vorbereitet ist: Sie brauchen klare Ordner, knappe Regeln, den passenden Ausschnitt des Projekts und eine Prüfung, ob ihre Arbeit stimmt. Das von Hand aufzubauen kostet bei jedem AL-Projekt Zeit.',
-    solution: 'AL Agentura ergänzt ein AL-Projekt, das Sie selbst angelegt haben, in einer eigenen Seitenleiste: wahlweise Standardordner, fachliche Module mit oder ohne Objektordner oder eine angepasste Architektur, dazu Test-App, Harness und Dokumentation. Vorab sehen Sie als Baum, was entstehen würde; geschrieben wird erst nach Ihrer Bestätigung. Danach prüfen Sie die Bereitschaft, bereiten Tickets als Kontextpaket für Ihren Agenten vor und führen Quality Gates aus.',
+    teaser: 'Eine VS-Code-Erweiterung für AL-Projekte mit Coding-Agenten: Projektstruktur, Tickets, passender Kontext, Übergabe an Codex, GitHub Copilot oder Claude Code und Quality Gates – ohne eigene KI.',
+    description: 'AL Agentura führt in VS Code vom Ticket zum geprüften AL-Code: Projektstruktur, Ticketverwaltung, gezielter Kontext, Übergabe an den Coding-Agenten und Quality Gates.',
+    problem: 'Ein Coding-Agent arbeitet nur dann gut, wenn das Projekt ihm sagt, wohin etwas gehört, welche Regeln gelten, was die Aufgabe ist und wie das Ergebnis geprüft wird. Ohne das erklärt man in jeder Sitzung dasselbe, der Agent liest weit mehr als nötig, und es bleibt unklar, was wirklich geprüft wurde.',
+    solution: 'AL Agentura legt diese Vorbereitung in Ihr AL-Projekt: Ordner, AL-Standards, Agent-Anweisungen, Ticketdatei und automatische Prüfungen – nach einer Vorschau und ohne vorhandene Dateien zu überschreiben. Tickets verwalten Sie in VS Code, AL Agentura stellt zu jedem ein passendes Kontextpaket zusammen und übergibt es an eine neue Agent-Sitzung. Danach prüfen Quality Gates die Änderung, und Sie nehmen das Ergebnis ab.',
     value: [
-      { title: 'Erst sehen, dann schreiben', text: 'Die Vorschau zeigt den echten Plan als Baum. Geschrieben wird nur nach Bestätigung, nur was fehlt; vorhandene Dateien bleiben byteidentisch.' },
-      { title: 'Passende Architektur', text: 'Standard, Modular oder angepasst mit eigenen Modulen, Objektordnern und Fähigkeiten wie Test-App, API, Reports, Übersetzungen, Harness und CI-Beispiel.' },
-      { title: 'Weniger Kontext, bessere Ergebnisse', text: 'Kontextpakete enthalten nur Pflichtregeln, betroffene Module und gezielte Quellpfade für die gewählten Tickets – als Vollpaket oder Kurz-Prompt.' },
-      { title: 'Ehrliche Prüfungen', text: 'Quality Gates mit Compiler, Analyzer und Tests; ein fehlendes Werkzeug ist „blocked“, nie „pass“. Dazu eine Bereitschaftsprüfung vor dem ersten Build.' },
-      { title: 'Offline und ohne KI', text: 'Keine KI, kein Account, keine Telemetrie, keine Netzwerkzugriffe. Ihren Agenten (Claude Code, Copilot, Codex und andere) behalten Sie.' },
+      { title: 'Tickets an den Agenten senden', text: 'Ticket ankreuzen und „Send to Agent“ wählen: Codex und GitHub Copilot starten selbst, bei Claude Code wird die Eingabe vorausgefüllt. Abhängigkeiten bestimmen die Reihenfolge.' },
+      { title: 'Kontext passend zur Aufgabe', text: 'Das Kontextpaket nennt nur die Regeln, Dokumente, Objekte und Einstiegspunkte, die zum Ticket gehören. Mit AL Language findet es auch Aufrufer, Event-Subscriber und Tests.' },
+      { title: 'Tickets in einer Markdown-Datei', text: 'Anlegen, suchen, filtern und den Fortschritt sehen – mit Checklisten für Tests und Abnahme. Widersprüche werden angezeigt, nichts wird still überschrieben.' },
+      { title: 'Prüfungen, die zur Änderung passen', text: 'Quality Gates bewerten, was das Ticket geändert hat, und halten den Nachweis fest. Was nicht geprüft wurde, gilt nie als bestanden.' },
+      { title: 'Sicher in Bestandsprojekten', text: 'Vorschau vor jedem Schreiben, vorhandene Dateien bleiben unverändert. Keine eigene KI, kein Konto, keine Telemetrie, Analyse lokal.' },
     ],
     steps: [
-      { title: 'Projekt ergänzen', text: 'Module mit oder ohne Objektordner, Test-App, Harness und Dokumentation, passend zur gewählten Architektur.' },
-      { title: 'Vorschau und Bestätigung', text: 'Der Baum zeigt, was neu entsteht; erst nach Ihrer Zustimmung werden fehlende Dateien angelegt.' },
-      { title: 'Bereitschaft prüfen', text: 'Symbole, Compiler und Konfiguration: was fehlt bis zum ersten Build?' },
-      { title: 'Ticket, Agent, Quality Gates', text: 'Ticket in die TODO.md, Kontextpaket an den Agenten, danach Quality Gates und Kontextstand prüfen.' },
+      { title: 'Projekt vorbereiten', text: 'Struktur, AL-Regeln, Agent-Anweisungen und Prüfungen werden nach einer Vorschau ergänzt.' },
+      { title: 'Ticket und Kontext', text: 'Titel und Anforderungen genügen. Zum Ticket entsteht ein Kontextpaket, das Sie vorab lesen können.' },
+      { title: 'An den Agenten', text: 'Codex, GitHub Copilot oder Claude Code setzt Code, Tests und Dokumentation in einer neuen Sitzung um.' },
+      { title: 'Prüfen und abnehmen', text: 'Quality Gates prüfen die Änderung; den Status „Erledigt“ setzen Sie nach Ihrer Abnahme.' },
     ],
     audience: 'AL-Entwickler und Teams, die mit Coding-Agenten arbeiten',
-    status: 'Version 2.0.0 · VS Code ab 1.90 · MIT-Lizenz',
-    facts: [['Plattform', 'VS Code ab 1.90'], ['Betrieb', 'lokal, offline'], ['Telemetrie', 'keine'], ['Lizenz', 'MIT']],
+    status: 'Version 2.2.0 · VS Code ab 1.90 · Deutsch und Englisch · MIT-Lizenz',
+    facts: [['Plattform', 'VS Code ab 1.90'], ['Agenten', 'Codex, Copilot, Claude Code'], ['Telemetrie', 'keine'], ['Lizenz', 'MIT']],
     shots: [
-      { src: `${base}/agentura/anleitung.png`, alt: 'Animierte Anleitung: Seitenleiste AL Agentura, Projekt ergänzen Schritt für Schritt, Vorschau, Ergebnis, Bereitschaft und Kontextpaket', caption: 'Die Bedienung in VS Code: Seitenleiste, Projekt ergänzen, Vorschau, Ergebnis und Kontextpaket – als kurze Animation.', w: 1000, h: 700 },
+      { src: `${base}/agentura/anleitung.png`, alt: 'Animierte Anleitung: Ticket anlegen, Tickets an den Agenten senden, Kontextpaket, Quality Gates und Abnahme in AL Agentura', caption: 'Die Oberfläche von Version 2.2.0 mit Beispieldaten: vom neuen Ticket über die Übergabe an den Agenten bis zu den Quality Gates.', w: 1200, h: 800 },
     ],
+    store: { label: 'Im VS Code Marketplace installieren', url: 'https://marketplace.visualstudio.com/items?itemName=SamerDadah.al-agentura' },
     link: { label: 'Quellcode und Issues auf GitHub', url: 'https://github.com/samdadaa/al-agentura' },
   },
   {

@@ -261,7 +261,7 @@ function productPage(p: Product, index: number): string {
       <section class="wrap pmeta reveal">
         <div><p class="kicker">Für wen</p><p>${escapeHtml(p.audience)}</p></div>
         <div><p class="kicker">Entwicklungsstand</p><p>${escapeHtml(p.status)}</p></div>
-        ${p.link ? `<div><p class="kicker">Weiterführend</p><p><a class="link" href="${escapeHtml(p.link.url)}" target="_blank" rel="noopener noreferrer">${escapeHtml(p.link.label)} ${icon('external', 16)}</a></p></div>` : ''}
+        ${p.link || p.store ? `<div><p class="kicker">Weiterführend</p>${[p.store, p.link].map((l) => l ? `<p><a class="link" href="${escapeHtml(l.url)}" target="_blank" rel="noopener noreferrer">${escapeHtml(l.label)} ${icon('external', 16)}</a></p>` : '').join('')}</div>` : ''}
       </section>
 
       <nav class="wrap pnext" aria-label="Weitere Produkte">

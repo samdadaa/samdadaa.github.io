@@ -233,41 +233,36 @@ sce['bc-scenario-factory'] = {
   },
 }
 
-// AL Agentura – Projekt ergänzen (Module, Test-App, Harness, Doku), Vorschau, Bereitschaft,
-// Ticket-Kontext für den Agenten und Quality Gates.
+// AL Agentura – vom vorbereiteten Projekt über Ticket, Kontext und Agent bis zu Quality Gates und Abnahme.
 sce['al-agentura'] = {
-  label: 'Ein AL-Projekt bekommt Module, Test-App, Harness und Dokumentation, wird in der Vorschau bestätigt, auf Bereitschaft geprüft, liefert Ticket-Kontext an den Agenten und durchläuft Quality Gates', hue: 'teal',
+  label: 'Aus einem vorbereiteten AL-Projekt entsteht ein Ticket mit passendem Kontext, geht an einen Coding-Agenten, durchläuft Quality Gates und wird abgenommen', hue: 'teal',
   content: () => {
-    const mods: Array<[number, number, Hue, number]> = [[96, 150, 'blue', 0.9], [188, 150, 'blue', 1.2]]
-    const ready: Array<[number, number]> = [[286, 96], [320, 96], [354, 96]]
-    const gates: Array<[number, number]> = [[452, 336], [496, 336], [540, 336]]
+    const top = 136
+    const low = 290
+    const agents: Array<[number, number, Hue]> = [[492, 262, 'blue'], [540, 290, 'amber'], [492, 318, 'green']]
+    const gates = [272, 320, 368]
+    const hop = (d: string, t: number, hue: Hue = 'teal') => link(d, t, t + 0.7, hue) + pulse(d, t, t + 0.9, hue, 5)
     return `
-    ${bg('teal', 225, 250)}
-    ${R(`${shade(142, 282, 64)}${slab(142, 258, 84, 84, 10, 'teal')}${rows(142, 258, 84, 84, 3, 'white')}`, { t: 0.2, from: [0, -50], md: 1.1 })}
-    ${mods.map(([x, y, h, t]) => link(line([x, y + 18], [142 + (x - 142) * 0.35, 236]), t + 0.6, t + 1.2, h)).join('')}
-    ${mods.map(([x, y, h, t]) => R(F(`${shade(x, y + 22, 26)}${cube(x, y, 30, h)}`, 3, 5.5, t), { t, from: [0, -40], md: 0.9 })).join('')}
-    ${R(`${pane(96, 196, 30, 30, 'white')}${pane(96, 208, 30, 30, 'white')}`, { t: 1.8, from: [0, -16], md: 0.8 })}
-    ${R(`${shade(88, 344, 44)}${slab(88, 330, 56, 56, 9, 'green')}${rows(88, 330, 56, 56, 2, 'white')}`, { t: 2.1, from: [-40, 20], md: 1 })}
-    ${R(`${shade(196, 348, 36)}${cube(196, 330, 32, 'petrol')}`, { t: 2.5, from: [0, 30], md: 0.9 })}
-    ${R(`${shade(236, 268, 30)}${pane(236, 262, 44, 52, 'white')}${rows(236, 262, 44, 52, 3, 'white')}`, { t: 2.9, from: [30, 0], md: 0.9 })}
-    ${sweep(142, 258, 84, 84, 70, 3.4, 4.7)}
-    ${pulse(arc([180, 250], [320, 226], 36), 4.2, 5.2, 'teal', 5)}
-    ${R(`${shade(320, 262, 40)}${ring(320, 256, 54, 'teal')}${orb(320, 226, 13, 'amber')}`, { t: 4.4, from: [0, 14], md: 0.8 })}
-    ${R(`${orb(320, 226, 13, 'green')}${tick(320, 227, 1, 'white')}`, { t: 5.1, from: [0, 0], fade: 0.5 })}
-    ${link(line([320, 206], [320, 108]), 5.3, 5.9, 'green')}
-    ${ready.map(([x, y], i) => R(`${orb(x, y, 8, 'blue')}${tick(x, y + 1, 0.6, 'white')}`, { t: 5.4 + i * 0.25, from: [0, 8], fade: 0.5 })).join('')}
-    ${pulse(arc([336, 232], [452, 238], 40), 5.6, 6.8, 'teal', 5)}
-    ${R(`${shade(470, 156, 40)}${pane(470, 146, 62, 74, 'white')}${rows(470, 146, 62, 74, 4, 'white')}${lit(470, 146, 62, 74, 1, 4, 'teal')}`, { t: 5.6, from: [0, -30], md: 0.9 })}
-    ${R(`${shade(480, 276, 48)}${cube(480, 252, 46, 'teal')}`, { t: 6.4, from: [0, -20], md: 0.9 })}
-    ${link(line([470, 190], [478, 222]), 6.3, 6.8, 'teal')}
-    ${pulse(line([506, 252], [570, 252]), 7.0, 7.8, 'blue', 5)}
-    ${R(`${orb(582, 252, 14, 'blue')}`, { t: 7.1, from: [20, 0], md: 0.7 })}
-    ${link(line([480, 290], [496, 320]), 7.3, 7.8, 'green')}
-    ${gates.map(([x, y], i) => R(`${shade(x, y + 14, 24)}${cube(x, y, 24, 'green')}${tick(x, y - 12, 0.8, 'white')}`, { t: 7.4 + i * 0.3, from: [0, 14], md: 0.7, fade: 0.5 })).join('')}
-    ${R(lab(142, 392, 'Struktur'), { t: 3, from: [0, 0] })}
-    ${R(lab(320, 306, 'Vorschau'), { t: 5, from: [0, 0] })}
-    ${R(lab(320, 70, 'Bereitschaft'), { t: 6, from: [0, 0] })}
-    ${R(lab(520, 392, 'Ticket · Agent · Gates'), { t: 8, from: [0, 0] })}`
+    ${bg('teal', 215, 260)}
+    ${R(`${shade(112, top + 40, 66)}${slab(112, top + 16, 84, 84, 10, 'teal')}${F(`${cube(88, top - 8, 24, 'blue')}${cube(128, top - 4, 24, 'petrol')}`, 3, 5.5)}`, { t: 0.2, from: [0, -40], md: 1 })}
+    ${hop(line([166, top + 4], [264, top + 4]), 2.2)}
+    ${R(`${shade(320, top + 44, 50)}${pane(320, top, 72, 88, 'white')}${rows(320, top, 72, 88, 4, 'white')}${lit(320, top, 72, 88, 1, 4, 'teal')}`, { t: 2.7, from: [0, -30], md: 0.9 })}
+    ${hop(line([374, top + 4], [470, top + 4]), 3.3, 'blue')}
+    ${R(`${shade(526, top + 42, 60)}${pane(526, top + 14, 76, 76, 'teal')}${pane(526, top - 2, 76, 76, 'blue')}${pane(526, top - 18, 76, 76, 'white')}${rows(526, top - 18, 76, 76, 3, 'white')}`, { t: 3.7, from: [30, 0], md: 0.9 })}
+    ${sweep(526, top - 18, 76, 76, 46, 4.1, 5.1)}
+    ${hop(line([526, top + 86], [526, low - 42]), 5)}
+    ${agents.map(([x, y, h], i) => R(F(`${orb(x, y, 12, h)}`, 4, 5 + i, i), { t: 5.6 + i * 0.2, from: [0, 14], md: 0.7 })).join('')}
+    ${R(ring(512, low + 20, 64, 'blue'), { t: 6, from: [0, 0] })}
+    ${hop(line([456, low + 4], [398, low + 4]), 6.4, 'green')}
+    ${gates.map((x, i) => R(`${shade(x, low + 28, 24)}${cube(x, low + 10, 28, 'green')}`, { t: 6.8 + i * 0.2, from: [0, 14], md: 0.7, fade: 0.5 }) + R(tick(x, low - 18, 1), { t: 7.2 + i * 0.2, from: [0, 8], md: 0.6, fade: 0.4 })).join('')}
+    ${hop(line([242, low + 4], [168, low + 4]), 7.5, 'green')}
+    ${R(`${shade(112, low + 38, 46)}${ring(112, low + 26, 52, 'green')}${orb(112, low, 24, 'green')}${tick(112, low + 2, 1.8, 'white')}`, { t: 7.9, from: [0, 12], md: 0.7 })}
+    ${R(lab(112, 214, 'Projekt'), { t: 0.8, from: [0, 0] })}
+    ${R(lab(320, 214, 'Ticket'), { t: 3, from: [0, 0] })}
+    ${R(lab(526, 214, 'Kontext'), { t: 4, from: [0, 0] })}
+    ${R(lab(512, 378, 'Agent'), { t: 6, from: [0, 0] })}
+    ${R(lab(320, 378, 'Quality Gates'), { t: 7.2, from: [0, 0] })}
+    ${R(lab(112, 378, 'Abnahme'), { t: 8, from: [0, 0] })}`
   },
 }
 

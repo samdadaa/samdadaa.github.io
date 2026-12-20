@@ -324,6 +324,38 @@ export const products: Product[] = [
       { src: `${base}/startwerk/abstimmung.jpg`, alt: 'Abstimmung der Beträge je Kennzahl mit CSV-Vorlage und Import', caption: 'Die Abstimmung: Beträge gegen das Altsystem. Beispieldaten.', w: 1600, h: 777 },
     ],
   },
+  {
+    slug: 'prozesswerk',
+    name: 'Prozesswerk',
+    tagline: 'Interaktive Prozesslandkarte für Business Central',
+    slogan: 'Prozesse sehen, durchspielen, verstehen.',
+    logo: `${base}/prozesswerk/logo.png`,
+    teaser: 'Geschäftsprozesse als animiertes Diagramm abspielen, Entscheidungen wählen und zu jedem Schritt Beleg, Rolle und Hintergrund nachlesen.',
+    description: 'Prozesswerk zeigt 52 Business-Central-Prozesse in 16 Modulen als interaktive, animierte Prozesslandkarte mit Wissensbereich zu jedem Schritt – ohne Zugriff auf Geschäftsdaten, direkt in Business Central oder im Browser.',
+    problem: 'Ein Geschäftsvorfall wie „Angebot bis Zahlung“ zieht sich in Business Central über viele Seiten, Belege und Posten. Handbücher beschreiben ihn als Text, Schulungsfolien als Momentaufnahme. Wie die Schritte zusammenhängen, wo sich der Ablauf verzweigt und was ein Schritt bewirkt, bleibt abstrakt.',
+    solution: 'Prozesswerk macht den Ablauf sichtbar. Jeder Prozess ist ein Diagramm aus illustrierten Schritten, das man abspielt oder anklickt. An Entscheidungen wählt man den Pfad und liest zu jedem Schritt, wer ihn ausführt, welche Seite und welcher Beleg dazugehört und was gebucht wird. Ein Wissensbereich ergänzt Hintergrund, Entscheidungshilfe, typische Fehler und Quellen. Prozesswerk liest keine Geschäftsdaten aus Business Central und schreibt nichts hinein.',
+    value: [
+      { title: 'Ablauf statt Textwüste', text: 'Belege und Daten wandern animiert von Schritt zu Schritt. Verzweigungen wie „getrennt oder gemeinsam fakturieren“ lassen sich wählen, die Folgen werden sofort sichtbar.' },
+      { title: 'Jederzeit selbst bestimmen', text: 'Jeder Schritt ist von Anfang an anklickbar. Die Wiedergabe pausiert, der Schritt erscheint sofort; Tastaturbedienung, Hell und Dunkel sowie reduzierte Bewegung sind eingebaut.' },
+      { title: 'Wissen dort, wo man es braucht', text: 'Zu jedem der 329 Schritte gibt es einen Artikel mit Hintergrund, Entscheidungshilfe, Fehlerbildern, Buchungsbeispielen und Quellen.' },
+      { title: 'Inhalte sind Daten', text: 'Prozesse sind versionierte JSON-Dateien. Ein neuer Prozess braucht keine Änderung an der Oberfläche.' },
+      { title: 'Ruhig im Betrieb', text: 'Kein Backend, keine Anmeldung, kein CDN, keine Telemetrie und keine KI-Laufzeitkosten. Läuft als Webseite, als Offline-Datei oder als Control Add-in in Business Central.' },
+    ],
+    steps: [
+      { title: 'Prozess wählen', text: '52 Prozesse in 16 Modulen mit Suche und Modulfilter.' },
+      { title: 'Abspielen', text: 'Der Ablauf läuft Schritt für Schritt; Pause, Zurück und Geschwindigkeit sind jederzeit möglich.' },
+      { title: 'Entscheiden', text: 'An Verzweigungen den Pfad wählen und seine Folgen sehen.' },
+      { title: 'Verstehen', text: 'Rolle, Seite, Beleg und Wissensartikel zum gewählten Schritt lesen.' },
+    ],
+    audience: 'Berater, Anwender und Trainer, die Business Central lernen oder erklären',
+    status: 'Version 0.1.0 · Web-Anwendung für GitHub Pages, Offline-Datei und Business Central · Test in einer BC-Sandbox steht noch aus',
+    facts: [['Prozesse', '52 in 16 Modulen'], ['BC-Daten', 'nur lesend'], ['Betrieb', 'ohne Backend und CDN'], ['Design', 'Hell und Dunkel']],
+    shots: [
+      { src: `${base}/prozesswerk/workflow.jpg`, srcDark: `${base}/prozesswerk/workflow-dark.jpg`, alt: 'Prozess „Angebot bis Zahlung“ mit ausgewähltem Schritt, Wiedergabesteuerung und Schrittinformationen', caption: 'Der Prozess „Angebot bis Zahlung“: Diagramm, Wiedergabe und Informationen zum gewählten Schritt.', w: 1600, h: 955 },
+      { src: `${base}/prozesswerk/wissen.jpg`, srcDark: `${base}/prozesswerk/wissen-dark.jpg`, alt: 'Workflow mit geöffnetem Wissensbereich zum Schritt „Auftrag erstellen“', caption: 'Der Wissensbereich begleitet den gewählten Schritt, seine Breite ist verstellbar.', w: 1600, h: 955 },
+      { src: `${base}/prozesswerk/uebersicht.jpg`, alt: 'Prozessübersicht mit Suche, Modulfilter und der Liste der Prozesse', caption: 'Die Übersicht: Suche, Modulfilter und alle Prozesse auf einen Blick.', w: 1600, h: 955 },
+    ],
+  },
 ]
 
 export function productBySlug(slug: string): Product | undefined {

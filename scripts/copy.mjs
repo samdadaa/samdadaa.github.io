@@ -18,8 +18,8 @@ const { products } = await import(pathToFileURL(resolve(dist, 'assets/products.j
 const { projects } = await import(pathToFileURL(resolve(dist, 'assets/content.js')).href)
 
 const routes = [
-  { path: '/', title: 'Samer Dadah | Business Central. Business Processes. Thoughtful Software.', description: 'Samer Dadah – Dynamics-365-Entwickler in Köln. Business Central, Geschäftsprozesse und eigenständige Softwareprodukte: Lesewerk, Projektwerk, WorkHub, BC Scenario Factory, AL Agentura, OPOS Match, Stammdaten Import Framework, Rolewerk und Startwerk.' },
-  { path: '/business-central', title: 'Business Central Produkte | Samer Dadah', description: 'Lesewerk, Projektwerk, WorkHub, BC Scenario Factory, AL Agentura, OPOS Match, Stammdaten Import Framework, Rolewerk und Startwerk – eigenständige Produkte für Microsoft Dynamics 365 Business Central.' },
+  { path: '/', title: 'Samer Dadah | Business Central. Business Processes. Thoughtful Software.', description: 'Samer Dadah – Dynamics-365-Entwickler in Köln. Business Central, Geschäftsprozesse und eigenständige Softwareprodukte: Lesewerk, Projektwerk, WorkHub, BC Scenario Factory, AL Agentura, OPOS Match, Stammdaten Import Framework, Rolewerk, Startwerk und Prozesswerk.' },
+  { path: '/business-central', title: 'Business Central Produkte | Samer Dadah', description: 'Lesewerk, Projektwerk, WorkHub, BC Scenario Factory, AL Agentura, OPOS Match, Stammdaten Import Framework, Rolewerk, Startwerk und Prozesswerk – eigenständige Produkte für Microsoft Dynamics 365 Business Central.' },
   { path: '/projects', title: 'Weitere Projekte | Samer Dadah', description: 'Business-Central-Lösungen aus dem Berufsalltag, Integrationen, Datenmigration und eigene SaaS-Plattformen von Samer Dadah.' },
   { path: '/expertise', title: 'Expertise | Samer Dadah', description: 'Dynamics 365, Business Central, AL, C#, APIs, Integration, TypeScript-SaaS, DevOps und AI-assisted Engineering.' },
   { path: '/about', title: 'Über mich | Samer Dadah', description: 'Dynamics-365-Entwickler in Köln: Geschäftsprozesse verstehen, Probleme erkennen und eigenständige Softwarelösungen entwickeln.' },

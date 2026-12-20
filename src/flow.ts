@@ -331,6 +331,28 @@ sce.rolewerk = {
   },
 }
 
+// Prozesswerk – ein Geschäftsprozess wird Schritt für Schritt abgespielt, Wissen folgt dem Schritt.
+sce.prozesswerk = {
+  label: 'Ein Geschäftsprozess wird als Diagramm Schritt für Schritt abgespielt, der Wissensbereich zeigt Hintergrund zum gewählten Schritt', hue: 'teal',
+  content: () => {
+    const n: Array<[number, number, Hue, number]> = [[72, 216, 'blue', 0.3], [160, 216, 'teal', 0.7], [248, 216, 'teal', 1.1], [336, 132, 'green', 1.5], [336, 300, 'green', 1.8], [424, 216, 'blue', 2.2]]
+    const e: Array<[number, number]> = [[0, 1], [1, 2], [2, 3], [2, 4], [3, 5], [4, 5]]
+    const path = (a: number, b: number) => (n[a][1] === n[b][1] ? line([n[a][0] + 20, n[a][1]], [n[b][0] - 20, n[b][1]]) : arc([n[a][0] + 18, n[a][1] + (n[b][1] > n[a][1] ? 10 : -10)], [n[b][0] - 18, n[b][1] + (n[b][1] > n[a][1] ? -10 : 10)], n[b][1] > n[a][1] ? -26 : 26))
+    return `
+    ${bg('teal', 220, 240, 0.28)}
+    ${n.map(([x, y, h, t], i) => R(F(`${shade(x, y + 28, 36)}${i === 3 || i === 4 ? slab(x, y, 36, 36, 10, h) : cube(x, y, 34, h)}`, 3, 5.5 + (i % 3), i), { t, from: [-40, 0], md: 1 })).join('')}
+    ${n.map(([x, y], i) => R(`<text class="sl-t" x="${x}" y="${y - 46}" text-anchor="middle">${i + 1}</text>`, { t: n[i][3] + 0.6, from: [0, 0], fade: 0.5 })).join('')}
+    ${e.map(([a, b], i) => link(path(a, b), 3.2 + i * 0.2, 4 + i * 0.2, 'teal')).join('')}
+    ${R(`${ring(248, 224, 34, 'amber')}`, { t: 5.1, from: [0, 0], fade: 0.6 })}
+    ${[[0, 1], [1, 2], [2, 3], [3, 5]].map(([a, b], i) => pulse(path(a, b), 4.2 + i * 0.35, 5 + i * 0.35, i % 2 ? 'teal' : 'blue', 5)).join('')}
+    ${R(`${shade(528, 300, 70)}${pane(528, 190, 92, 112, 'white')}${rows(528, 190, 92, 112, 5, 'white')}${lit(528, 190, 92, 112, 1, 5, 'teal')}`, { t: 5.6, from: [40, 0], md: 1.1 })}
+    ${link(arc([270, 196], [486, 176], 60), 5.4, 6.6, 'amber')}
+    ${pulse(arc([270, 196], [486, 176], 60), 5.4, 6.7, 'amber', 5)}
+    ${R(`${orb(584, 124, 12, 'green')}${tick(584, 125, 1, 'white')}`, { t: 7.2, from: [0, 8] })}
+    ${R(lab(248, 376, 'Prozess abspielen'), { t: 3, from: [0, 0] })}${R(lab(528, 376, 'Wissen zum Schritt'), { t: 7.4, from: [0, 0] })}`
+  },
+}
+
 // Startwerk – Projektumfang wird geprüft, Befunde werden behoben, der Mandant ist startklar.
 sce.startwerk = {
   label: 'Ein Prüflauf findet Blocker im Mandanten, nach der Korrektur ist er startklar', hue: 'green',

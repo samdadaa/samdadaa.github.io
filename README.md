@@ -6,7 +6,7 @@ TypeScript, SVG und CSS ohne Framework und ohne externe Abhängigkeiten zur Lauf
 ## Was die Seite enthält
 
 - `/` Startseite mit Prozessband und interaktiver Produktbühne (Animation je Produkt)
-- `/business-central` und `/business-central/<produkt>`: Lesewerk, Projektwerk, WorkHub, BC Scenario Factory, AL Agentura, OPOS Match, Stammdaten Import Framework, Rolewerk, Startwerk – jeweils mit Logo, Slogan, Problem, Lösung, Mehrwert, Prozessanimation und Screenshots
+- `/business-central` und `/business-central/<produkt>`: Lesewerk, Projektwerk, WorkHub, BC Scenario Factory, AL Agentura, OPOS Match, Stammdaten Import Framework, Rolewerk, Startwerk, Prozesswerk – jeweils mit Logo, Slogan, Problem, Lösung, Mehrwert, Prozessanimation und Screenshots
 - `/projects` und `/projects/<slug>`: weitere Projekte (Berufsalltag, eigene SaaS-Produkte)
 - `/expertise`, `/about`, `/contact`
 - Hell-/Dunkelmodus (System-Voreinstellung, speicherbar, Screenshots mit Dunkelvariante wo vorhanden)

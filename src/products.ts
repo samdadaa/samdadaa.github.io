@@ -30,6 +30,8 @@ export type Product = {
   status: string
   facts: Array<[string, string]>
   shots: Shot[]
+  /** Direkter Zugang zur Web-App (gut sichtbarer Button im Kopf der Produktseite). */
+  app?: { label: string; url: string }
   link?: { label: string; url: string }
   store?: { label: string; url: string }
   /** Kurzer Satz für Übersichten. */
@@ -327,6 +329,7 @@ export const products: Product[] = [
   {
     slug: 'prozesswerk',
     name: 'Prozesswerk',
+    app: { label: 'App starten', url: 'https://samdadaa.github.io/prozesswerk/' },
     tagline: 'Interaktive Prozesslandkarte für Business Central',
     slogan: 'Prozesse sehen, durchspielen, verstehen.',
     logo: `${base}/prozesswerk/logo.png`,

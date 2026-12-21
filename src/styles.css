@@ -148,6 +148,7 @@ main { display: block; padding-top: var(--hh); outline: 0; }
 .grad { background: var(--grad); -webkit-background-clip: text; background-clip: text; color: transparent; }
 
 .btn { display: inline-flex; align-items: center; gap: 10px; padding: 12px 22px; border-radius: 999px; font-weight: 600; font-size: .96rem; color: #fff; background: var(--grad); box-shadow: 0 12px 28px -12px rgba(11, 135, 145, .85), inset 0 1px 0 rgba(255, 255, 255, .35); transition: transform .2s, box-shadow .2s; }
+.app-launch { margin: 22px 0 4px; }
 .btn:hover { transform: translateY(-2px); box-shadow: 0 16px 32px -12px rgba(11, 135, 145, .95), inset 0 1px 0 rgba(255, 255, 255, .35); }
 .link { display: inline-flex; align-items: center; gap: 8px; font-weight: 600; font-size: .96rem; color: var(--accent); }
 .link svg { transition: transform .25s; }

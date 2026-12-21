@@ -232,6 +232,7 @@ function productPage(p: Product, index: number): string {
           <div class="phero-id">${logoPlate(p, 'lg')}<p class="phero-name">${escapeHtml(p.name)}<span>${escapeHtml(p.tagline)}</span></p></div>
           <h1>${escapeHtml(p.slogan)}</h1>
           <p class="teaser">${escapeHtml(p.teaser)}</p>
+          ${p.app ? `<p class="app-launch"><a class="btn" href="${escapeHtml(p.app.url)}" target="_blank" rel="noopener">${escapeHtml(p.app.label)} ${icon('external', 18)}</a></p>` : ''}
           <dl class="facts">${p.facts.map(([k, v]) => `<div><dt>${escapeHtml(k)}</dt><dd>${escapeHtml(v)}</dd></div>`).join('')}</dl>
         </div>
         <div class="phero-visual">${first ? shotFigure(first, { eager: true }) : flowScene(p.slug)}</div>

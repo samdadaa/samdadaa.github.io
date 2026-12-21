@@ -329,7 +329,7 @@ export const products: Product[] = [
   {
     slug: 'prozesswerk',
     name: 'Prozesswerk',
-    app: { label: 'App starten', url: 'https://samdadaa.github.io/prozesswerk/' },
+    app: { label: 'App starten', url: 'https://samdadaa.github.io/Prozesswerk/' },
     tagline: 'Interaktive Prozesslandkarte für Business Central',
     slogan: 'Prozesse sehen, durchspielen, verstehen.',
     logo: `${base}/prozesswerk/logo.png`,

@@ -7,7 +7,7 @@ TypeScript, SVG und CSS ohne Framework und ohne externe Abhängigkeiten zur Lauf
 
 - `/` Startseite mit Prozessband und interaktiver Produktbühne (Animation je Produkt)
 - `/business-central` und `/business-central/<produkt>`: Lesewerk, Projektwerk, WorkHub, BC Scenario Factory, AL Agentura, OPOS Match, Stammdaten Import Framework, Rolewerk, Startwerk, Prozesswerk – jeweils mit Logo, Slogan, Problem, Lösung, Mehrwert, Prozessanimation und Screenshots
-- Produktseiten können einen Button zur Web-App haben (`app` in `src/products.ts`): Prozesswerk startet unter `https://samdadaa.github.io/prozesswerk/`. Die App liegt in einem eigenen Repository mit eigenem Pages-Deployment und wird hier nur verlinkt (kein iFrame, kein Quellcode-Duplikat).
+- Produktseiten können einen Button zur Web-App haben (`app` in `src/products.ts`): Prozesswerk startet unter `https://samdadaa.github.io/Prozesswerk/`. Die App liegt in einem eigenen Repository mit eigenem Pages-Deployment und wird hier nur verlinkt (kein iFrame, kein Quellcode-Duplikat).
 - `/projects` und `/projects/<slug>`: weitere Projekte (Berufsalltag, eigene SaaS-Produkte)
 - `/expertise`, `/about`, `/contact`
 - Hell-/Dunkelmodus (System-Voreinstellung, speicherbar, Screenshots mit Dunkelvariante wo vorhanden)
